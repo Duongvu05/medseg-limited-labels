@@ -274,6 +274,29 @@ def prepare_all() -> dict:
     return {"rows": len(all_rows), "datasets": counts, "duplicate_rows": len(duplicate_rows)}
 
 
+def audit_manifest() -> dict:
+    rows = load_manifest()
+    expected = {"kvasir": 1000, "isic": 3694, "chest": 704}
+    counts = {
+        name: {
+            "total": sum(row["dataset"] == name for row in rows),
+            "splits": {
+                split: sum(row["dataset"] == name and row["split"] == split for row in rows)
+                for split in ("train", "val", "test")
+            },
+            "sites": {
+                site: sum(row["dataset"] == name and row["site"] == site for row in rows)
+                for site in sorted({row["site"] for row in rows if row["dataset"] == name})
+            },
+        }
+        for name in expected
+    }
+    for name, total in expected.items():
+        if counts[name]["total"] != total:
+            raise RuntimeError(f"Manifest audit found {counts[name]['total']} {name} rows instead of {total}")
+    return {"rows": len(rows), "datasets": counts, "status": "passed"}
+
+
 def sha1_file_text(value: str) -> str:
     import hashlib
 

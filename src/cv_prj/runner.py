@@ -310,9 +310,9 @@ def run_one(cfg: dict) -> dict:
         elif cfg["model"] in {"efficiency", "failure_analysis", "qualitative"}:
             result = run_analysis(cfg)
         elif cfg["model"] == "audit":
-            from .data import prepare_all
+            from .data import audit_manifest
 
-            result = prepare_all()
+            result = audit_manifest()
             atomic_json(_summary_path(cfg), {**cfg, **result})
         else:
             raise ValueError(f"Unsupported model {cfg['model']}")
