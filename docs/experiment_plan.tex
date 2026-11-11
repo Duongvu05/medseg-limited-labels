@@ -1,0 +1,343 @@
+\documentclass[10pt,twocolumn]{article}
+
+\usepackage[margin=0.68in,columnsep=0.24in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+\setlength{\tabcolsep}{2pt}
+
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\must}{\textbf{MUST}}
+\newcommand{\should}{\textbf{SHOULD}}
+\newcommand{\nice}{\textbf{NICE}}
+\newcommand{\eg}{e.g.,~}
+
+\title{\vspace{-1.2em}Reviewer-Guided Experiment Plan for Medical Image Segmentation with Limited Annotations}
+\author{CV Course Project, Swinburne Vietnam}
+\date{\vspace{-1.2em}Planning document}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This plan treats the project as a small empirical study rather than a model demo. The core comparison is between a U-Net trained from scratch, a U-Net with a pretrained encoder, and promptable SAM. The main scientific question is how performance changes as mask annotations become scarce. The plan uses fixed nested label subsets, patient-level grouping where possible, three random seeds, paired test images, and explicit prompt provenance. SAM results are split into interactive and adapted tracks because a prompt generated from a ground-truth mask is not an automatic prediction. The required study fits within one A100 pod budget with a practical fallback to the RTX 3060 for smoke tests.
+\end{abstract}
+
+\section{Reviewer decision and study scope}
+
+This is a methodology-focused review of the proposed course study. The topic is suitable for a six to eight page conference-format report. The contribution should be framed as a controlled annotation-efficiency comparison across three medical image domains. It should not be framed as a clinical validation study.
+
+The required claim is narrow. Under a fixed preprocessing and training protocol, the study estimates how much labeled training data is needed by each trainable approach to reach a prespecified operational performance level. The report must state that operational usefulness is a study proxy. It is not clinical usefulness unless a clinician-defined threshold is supplied.
+
+The decision is major revision before experimentation. The naive plan lacks enough controls for a convincing comparison. The revision below defines the minimum evidence package.
+
+\begin{itemize}[leftmargin=1.1em,itemsep=1pt,topsep=2pt]
+    \item \must{} use a frozen split manifest and nested label subsets.
+    \item \must{} use at least three seeds for every trainable model and fraction.
+    \item \must{} report SAM prompt provenance and separate interactive results from automatic results.
+    \item \must{} include Dice, IoU, and a boundary metric such as HD95.
+    \item \must{} use paired test-image comparisons with confidence intervals and multiplicity control.
+    \item \should{} include a cross-site chest X-ray test or an explicit domain-shift limitation.
+    \item \nice{} includes semi-supervision, MedSAM, and inter-observer analysis.
+\end{itemize}
+
+\section{What reviewers would attack}
+
+\subsection{Data leakage and split contamination}
+
+The most serious risk is using a ground-truth mask to create a SAM prompt and then presenting the result as an automatic segmentation result. A tight ground-truth box reveals the lesion or lung extent. A point sampled inside the ground-truth region also uses the answer. Such prompts are acceptable for an interactive upper-bound experiment. They are not acceptable evidence that SAM can segment without annotation at inference time.
+
+The second risk is tuning on the test set. The test manifest must be created once. It must not change after seeing results. Hyperparameters, thresholds, prompt jitter, and checkpoint selection must use the training and validation partitions only. The test masks are read only during final evaluation.
+
+The third risk is duplicate or related images across partitions. The team must run exact hash and perceptual-hash checks. If metadata exposes patient, study, video, or acquisition identifiers, those identifiers define groups. If no grouping metadata exists, the report must say that the split is image-level and must not claim patient-level independence.
+
+\subsection{Unfair supervision and model capacity}
+
+A scratch U-Net, an ImageNet-initialized encoder, and frozen SAM do not receive the same information. Pretraining gives the second model external visual information. Frozen SAM gives the third model a large external segmentation prior. A SAM prediction with a test-time box also receives spatial information that the U-Net does not receive.
+
+The fair comparison is therefore a set of linked tracks. The supervised track compares scratch U-Net, pretrained-encoder U-Net, and decoder-adapted SAM at matched mask-label fractions. The interactive track evaluates frozen SAM under explicit prompt conditions. The report must not collapse these tracks into one ranking or call the frozen SAM track a zero-label automatic baseline.
+
+Capacity is another confound. ViT-B is the primary SAM model because it is practical and reproducible. ViT-L and ViT-H are sensitivity analyses. If they are used, the report must list parameter counts, checkpoint names, input transforms, and memory settings.
+
+\subsection{Unstable training and selective reporting}
+
+One seed is not enough for small medical data. It can reverse the ordering of methods, especially on the chest sets. Three seeds are required for the core matrix. The same seeds are used for every model at a given label fraction. Checkpoints are selected by validation Dice only.
+
+The report must show all planned fractions. It must not show only the fraction that makes the preferred method look strongest. Any failed run must be listed with the failure reason and must not be silently replaced.
+
+\subsection{Weak metrics and overclaiming}
+
+Dice and IoU are necessary but not sufficient. They can hide boundary errors and small-object failures. HD95 must be reported with its normalization convention. Per-image scores must be retained because pooled pixels can let large masks dominate.
+
+No result should be called clinically useful from Dice alone. The primary wording should be ``operational target'' or ``study threshold''. A clinical threshold requires expert input and a task-specific utility analysis.
+
+\section{Research questions and claims}
+
+\begin{enumerate}[leftmargin=1.25em,itemsep=2pt,topsep=2pt]
+    \item Does an ImageNet-pretrained encoder improve segmentation over the same U-Net trained from scratch at each label fraction?
+    \item Does decoder-adapted SAM require fewer mask labels than the two U-Net variants at the same operational target?
+    \item How sensitive is SAM to box, point, and noisy-box prompts across polyp, skin lesion, and lung domains?
+    \item Do the conclusions transfer across image appearance, object scale, and dataset size?
+\end{enumerate}
+
+The primary hypothesis is that pretraining improves the low-label regime. The second hypothesis is that adapted SAM is competitive at low label fractions but depends on prompt quality. The study is allowed to find no improvement. The analysis plan must not assume a preferred ranking.
+
+\section{Datasets and split protocol}
+
+The data sources are Kvasir-SEG, ISIC 2018 Task 1, and the NLM Montgomery and Shenzhen chest X-ray collections. Kvasir-SEG has 1,000 segmented polyp images and recommends Dice and IoU as core metrics on its official dataset page \cite{jha2020kvasir}. The ISIC Task 1 challenge defines lesion boundary segmentation and provides a labeled training package for the task \cite{isic2018task1,isic2018doi}. The NLM collection provides public chest radiographs and manual lung masks for segmentation research \cite{candemir2014,nlmMontgomery}.
+
+\begin{table*}[t]
+\centering
+\scriptsize
+\caption{Dataset split and annotation policy. Counts are planning values. The final report must record audited counts after duplicate and mask checks.}
+\label{tab:datasets}
+\begin{tabularx}{\textwidth}{p{0.16\textwidth}p{0.16\textwidth}p{0.20\textwidth}p{0.28\textwidth}p{0.12\textwidth}}
+\toprule
+Dataset & Public source & Primary split & Grouping and label policy & Priority \\
+\midrule
+Kvasir-SEG & Simula dataset page & 70\% train, 15\% validation, 15\% test & No fixed official split is assumed. Use patient or video groups if present. Otherwise use image-level split after hash checks. Label fractions are 10, 25, 50, and 100\% of the train pool. & \must{} \\
+ISIC 2018 Task 1 & ISIC challenge package & Honor the official labeled partitions when ground truth is accessible. Otherwise publish a fixed 70\%, 15\%, 15\% split within the labeled training package. & Use image IDs and perceptual hashes. Do not use the hidden challenge test for tuning. Do not claim official test performance if the test masks are unavailable. & \must{} \\
+Montgomery plus Shenzhen & NLM public collections & 70\%, 15\%, 15\% within each site, then combine the site test sets. & Use patient or study groups when present. Preserve the site label in every manifest. The final count is the number of images with released masks after audit. & \must{} \\
+Cross-site chest test & Same chest sources & Train on one site and test on the other when sample size allows. & This is a domain-shift analysis. It is not a replacement for the pooled split. It is reported separately. & \should{} \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+The split manifest must be a versioned CSV or JSON file. It must contain dataset name, image ID, group ID, site, split, and hash. The manifest is created before training. All label fractions are nested subsets of the same training pool. The 25\% set contains the 10\% set. The 50\% set contains the 25\% set. The 100\% set contains the 50\% set. This makes learning curves interpretable.
+
+The primary seeds are 17, 29, and 43. The label-subset sampler uses a deterministic hash of image ID and seed. Stratification preserves site for chest data and mask-area quartiles for all datasets when feasible. The validation and test images never enter a label subset.
+
+\section{Fixed implementation protocol}
+
+\subsection{Preprocessing}
+
+All images are converted to RGB tensors. A grayscale chest image is replicated into three channels. The U-Net inputs are resized with aspect ratio preserved to fit inside a 512 by 512 canvas, then padded. Masks use nearest-neighbor interpolation. Predictions are mapped back to the original image size before scoring. The dataset training split supplies the normalization statistics. The statistics are frozen before validation or test evaluation. The SAM implementation uses the official long-side transform and its checkpoint normalization.
+
+Training augmentation is identical for both U-Net variants. It consists of horizontal flip with probability 0.5, small rotation within 10 degrees, scale jitter from 0.9 to 1.1, and mild brightness and contrast changes for RGB data. Chest images use geometric augmentation only. The same geometric transform is applied to the mask. No test-time augmentation is used in the primary result.
+
+\subsection{Trainable models}
+
+The scratch baseline is a five-level binary U-Net with the same channel widths in every run. The pretrained baseline uses the same decoder and a ResNet-34 encoder initialized from ImageNet. The encoder and decoder are fine-tuned. The model code must be fixed before the full run.
+
+Both U-Net variants use a weighted sum of binary cross entropy and soft Dice loss with equal weights. AdamW uses weight decay $10^{-4}$. The scratch learning rate is $10^{-3}$. The pretrained model uses $3\times10^{-4}$. Batch size is 16 when memory permits. Automatic mixed precision is enabled. The maximum is 100 epochs. Early stopping uses validation Dice with patience 15 and minimum improvement $10^{-4}$. The best validation checkpoint is evaluated once on the test set.
+
+\subsection{SAM tracks and prompt provenance}
+
+The primary frozen model is SAM ViT-B. Its image encoder, prompt encoder, and mask decoder remain frozen. It receives one prompt at a time and the highest-scoring mask is selected by the fixed model score rule. The following prompt conditions are required.
+
+\begin{itemize}[leftmargin=1.1em,itemsep=1pt,topsep=2pt]
+    \item \textbf{Box}. The tight ground-truth bounding box. This is an oracle interactive upper bound.
+    \item \textbf{Point}. One positive point sampled inside the ground-truth mask and one negative point sampled outside it. This is a simulated user interaction.
+    \item \textbf{Noisy box}. The ground-truth box is shifted and expanded or contracted by deterministic jitter up to 10\% of the box size. The box is clipped to the image. This is the primary imperfect-prompt condition.
+\end{itemize}
+
+The prompt simulator uses the mask only to create a standardized interaction. It does not tune the prompt on the test predictions. The result remains an interactive upper bound because the test mask determines the simulated prompt. The report must label it as such in every table and figure.
+
+To support the annotation-efficiency claim, the required adapted SAM track trains only the SAM mask decoder and prompt encoder. The image encoder is frozen. The noisy-box prompt is the primary condition. Training images use prompts generated from their masks. Validation and test use the same fixed prompt simulator with independent prompt seeds. The adapted SAM track uses the same four label fractions and three model seeds as the U-Net tracks. A decoder-only adaptation is not equivalent to a new fully trained segmentation model. The report must state this limitation.
+
+ViT-L is a \should{} prompt sensitivity analysis at 100\% labels. ViT-H and MedSAM are \nice{} extensions. If these extensions are run, they must use the same prompt manifest and report their checkpoint source. MedSAM must not be combined with generic SAM results without a separate model label \cite{ma2024medsam}.
+
+\subsection{Metrics}
+
+Dice and IoU are the primary overlap metrics. They are computed per image and then averaged across the test set. HD95 is the primary boundary metric. It is reported in pixels and after division by the image diagonal. Average symmetric surface distance is secondary. Pixel sensitivity, pixel precision, and the fraction of empty or failed masks are diagnostic metrics.
+
+For the annotation-efficiency figure, the operational target is defined before looking at results. The default target is mean Dice of at least 0.80 with median normalized HD95 no greater than 0.05. If this target is not defensible for a dataset, the report must call it a study threshold and show the full curve rather than claiming clinical usefulness. The required summary is the smallest label fraction that reaches the target on the fixed test set. If no fraction reaches it, report ``not reached''.
+
+Inference time, peak GPU memory, trainable parameter count, and checkpoint size are \should{} measurements. They help explain whether a gain is practical. They must not replace segmentation quality.
+
+\subsection{Statistical analysis}
+
+Each trainable result reports the mean and standard deviation across three seeds. The test unit is the image. The primary model contrasts use paired two-sided permutation tests over per-image scores with 10,000 label swaps. Confidence intervals use a 10,000-resample paired bootstrap over test images. Holm correction is applied within each prespecified dataset family. The effect size is the paired median difference with a 95\% confidence interval.
+
+The primary contrasts are scratch versus pretrained U-Net at 10, 25, 50, and 100\% labels, and pretrained U-Net versus adapted SAM at the same fractions. Frozen SAM prompt conditions are compared descriptively and with paired tests only when the prompt policy is identical. The report must show exact $p$ values, corrected $p$ values, effect sizes, and confidence intervals. The small chest test sets require a clear uncertainty statement. Statistical significance is not evidence of clinical benefit.
+
+\subsection{Reproducibility controls}
+
+The team must save the split manifest, label-subset manifests, configuration files, package lock file, checkpoint hash, random seeds, prompt seeds, training logs, validation curves, test predictions, and metric code. The code must record the GPU type, CUDA version, PyTorch version, batch size, mixed-precision setting, and wall time. A smoke test on ten images must run before the full matrix. It must verify image-mask alignment, inverse resizing, prompt coordinates, metric values, and checkpoint reload.
+
+\section{Experiment matrix}
+
+The matrix distinguishes a complete experiment family from an individual training run. A run means one model, one dataset, one label fraction, and one seed. The GPU estimates include validation and a 20\% operational margin. Frozen SAM estimates include prompt inference and three prompt draws.
+
+\begin{table*}[t]
+\centering
+\scriptsize
+\caption{Required experiment matrix for every dataset. The same IDs are reused across Kvasir-SEG, ISIC 2018, and the pooled chest set.}
+\label{tab:matrix}
+\begin{tabularx}{\textwidth}{p{0.09\textwidth}p{0.13\textwidth}p{0.18\textwidth}p{0.19\textwidth}p{0.16\textwidth}p{0.08\textwidth}p{0.07\textwidth}}
+\toprule
+ID & Models and labels & Prompts and seeds & Metrics & Paper output & Priority & A100 hours \\
+\midrule
+A0 & Data audit, no training & Fixed manifest. No seed requirement & Counts, hashes, duplicate rate, mask-area summary & Dataset table and protocol appendix & \must{} & 0 \\
+U-S & Scratch U-Net at 10, 25, 50, 100\% & No prompts. Seeds 17, 29, 43 & Dice, IoU, HD95, ASSD, sensitivity, precision & Main table and label curve & \must{} & K 6, I 14, C 5 \\
+U-P & Pretrained encoder U-Net at 10, 25, 50, 100\% & No prompts. Seeds 17, 29, 43 & Same as U-S & Main table and label curve & \must{} & K 7, I 17, C 6 \\
+S0 & Frozen SAM ViT-B. No training labels & Box, point, noisy box. Three prompt seeds & Same metrics plus prompt failure rate & Prompt sensitivity figure and separate table & \must{} & K 1, I 1, C 1 \\
+S1 & SAM ViT-B decoder adaptation at 10, 25, 50, 100\% & Noisy box primary. Seeds 17, 29, 43 & Same as U-S. Include target crossing & Main annotation-efficiency figure & \must{} & K 5, I 10, C 4 \\
+S2 & SAM ViT-B decoder adaptation at 100\% & Box and point sensitivity. Seeds 17, 29, 43 & Same as S0 & Prompt robustness panel & \should{} & K 2, I 3, C 1 \\
+X1 & Cross-site chest evaluation & Train on one site. Test on the other. Three seeds & Dice, IoU, HD95, confidence intervals & Domain-shift paragraph and table & \should{} & 8 \\
+B5 & All trainable models at 5\% labels & Same as U-S, U-P, S1 & Same as main matrix & Low-label tail of curve & \nice{} & 12 \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+The letters K, I, and C denote Kvasir-SEG, ISIC, and chest. The estimates are family totals for the three seeds and four fractions. They are planning estimates, not measurements.
+
+\subsection{Dataset-specific matrix}
+
+The following table states the final per-dataset scope. This prevents a result from being reported for one dataset while the method is described as general.
+
+\begin{table}[t]
+\centering
+\scriptsize
+\caption{Per-dataset scope and figures.}
+\label{tab:perdataset}
+\begin{tabularx}{\columnwidth}{p{0.18\columnwidth}p{0.22\columnwidth}Yp{0.20\columnwidth}}
+\toprule
+Dataset & Required IDs & Main interpretation & Main outputs \\
+\midrule
+Kvasir-SEG & A0, U-S, U-P, S0, S1 & Polyp boundary segmentation with moderate sample size and varied endoscopic appearance & Table 2, label curve, qualitative mask panel \\
+ISIC 2018 & A0, U-S, U-P, S0, S1 & Skin lesion boundaries with the largest labeled pool and strong appearance variation & Table 2, label curve, prompt panel \\
+Chest pooled & A0, U-S, U-P, S0, S1 & Small sample segmentation with site variation and high split uncertainty & Table 2, label curve, uncertainty paragraph \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{GPU budget}
+
+The core plan uses about 77 A100 GPU-hours. A 20\% contingency gives a planning budget of about 92 hours. Sequential execution on one A100 is practical. The RTX 3060 should be used for code smoke tests, metric checks, and small inference jobs. It should not silently replace an A100 run because hardware changes can alter timing and memory behavior.
+
+\begin{table}[t]
+\centering
+\scriptsize
+\caption{Estimated A100 GPU-hours.}
+\label{tab:budget}
+\begin{tabularx}{\columnwidth}{p{0.25\columnwidth}p{0.19\columnwidth}p{0.18\columnwidth}Y}
+\toprule
+Family & Kvasir & ISIC & Chest and notes \\
+\midrule
+U-S & 6 & 14 & 5. Four fractions and three seeds. \\
+U-P & 7 & 17 & 6. Four fractions and three seeds. \\
+S0 & 1 & 1 & 1. Frozen ViT-B prompt inference. \\
+S1 & 5 & 10 & 4. Cached image features plus decoder adaptation. \\
+S2 & 2 & 3 & 1. Prompt sensitivity at full labels. \\
+X1 & \multicolumn{3}{l}{8 total for cross-site chest training and evaluation.} \\
+B5 & \multicolumn{3}{l}{12 total if the 5\% extension is run.} \\
+Core total & 19 & 42 & 16, giving about 77 total. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The largest saving is to cache frozen SAM image embeddings for each split and checkpoint. The cache must be stored with a checksum and transform configuration. The cache is not a substitute for saving raw predictions. If training is restarted, the cache must be verified before reuse.
+
+\section{Ordered run schedule}
+
+\begin{enumerate}[leftmargin=1.25em,itemsep=2pt,topsep=2pt]
+    \item Freeze the question, target threshold, seeds, metric code, and split manifest schema.
+    \item Audit the three datasets. Check masks, duplicates, groups, class balance, and image dimensions.
+    \item Run the ten-image smoke test. Confirm augmentation, inverse resizing, SAM prompt coordinates, and metric values.
+    \item Train scratch U-Net at 100\% labels with one seed on all datasets. This exposes pipeline failures early.
+    \item Train pretrained U-Net at 100\% labels with one seed. Compare learning curves and memory use.
+    \item Run frozen SAM ViT-B with all three prompt conditions. Save prompt visualizations.
+    \item Complete the three seeds at 100\% labels for U-S, U-P, and S1. This creates the first defensible full-data comparison.
+    \item Run the 10\%, 25\%, and 50\% nested label subsets for all required trainable models.
+    \item Run the prompt sensitivity panel and cross-site chest test if the core logs are clean.
+    \item Run NICE extensions only after the primary tables and curves are locked.
+    \item Recompute all final metrics from saved predictions with a clean evaluation command. Then freeze figures and write the report.
+\end{enumerate}
+
+\section{Work split for six members}
+
+\begin{table}[t]
+\centering
+\scriptsize
+\caption{Suggested team ownership. Every owner has a second reviewer from another member.}
+\label{tab:team}
+\begin{tabularx}{\columnwidth}{p{0.12\columnwidth}p{0.25\columnwidth}Y}
+\toprule
+Member & Primary owner & Deliverable \\
+1 & Data and split audit & Dataset manifest, hash report, mask checks, preprocessing tests \\
+2 & Scratch U-Net & U-S configs, checkpoints, logs, learning curves \\
+3 & Pretrained U-Net & U-P configs, encoder details, logs, learning curves \\
+4 & SAM prompts & S0 prompt simulator, visual audit, frozen SAM results \\
+5 & SAM adaptation and compute & S1 decoder adaptation, embedding cache, GPU budget log \\
+6 & Evaluation and paper integration & Metric code, bootstrap tests, tables, figures, reproducibility checklist \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The team should use one shared configuration schema. No member should change the split, augmentation, early stopping rule, or test-time threshold locally. Any change must be recorded as a new experiment ID.
+
+\section{Optional extensions and stopping rules}
+
+Semi-supervised training is \nice{} because it changes the question from mask efficiency to use of unlabeled images. If attempted, it must be a separate study with a fixed unlabeled pool, a teacher update rule, confidence threshold, and a baseline that sees the same labeled images without unlabeled data. A plausible first design is a mean-teacher consistency loss with weak and strong augmentations. It must not be added to the primary table if it is only run for one model or one dataset.
+
+The annotation-budget extension below 10\% is \nice{} because the chest data may make the variance too large for a useful claim. Inter-observer variability is \nice{} and should use multiple released masks when available. It should report human-to-human Dice and model-to-annotation Dice. A single mask cannot support an inter-observer claim.
+
+The team should stop optional work if any of the following occurs. The split manifest changes after full-data results. The metric code fails the synthetic-mask test. The three-seed full-data comparison is incomplete. Or the prompt provenance cannot be reproduced from saved files. These are validity failures, not scheduling inconveniences.
+
+\section{Expected final report structure}
+
+The six to eight page report should contain one dataset table, one main performance table, one annotation-efficiency figure, one prompt-sensitivity figure, and one qualitative figure. The main table should report mean and standard deviation across seeds. The efficiency figure should show every planned fraction and a confidence band. The prompt figure should label oracle box, simulated point, and noisy box. The methods section should state that the SAM prompts are ground-truth-derived simulations.
+
+The discussion should answer three restrained questions. Which model is best at full labels. Which model degrades most slowly as labels decrease. And how much does prompt quality change SAM. It should not claim that one model is clinically ready. It should discuss dataset shift, small chest sample size, prompt cost, external pretraining, and the lack of prospective validation.
+
+\section{Short reviewer summary}
+
+The required study is a controlled four-fraction, three-seed comparison on three datasets. U-S, U-P, and adapted S1 form the supervised annotation-efficiency track. Frozen S0 forms a separate interactive prompt track. The essential safeguards are frozen grouped splits, nested label subsets, prompt provenance, paired uncertainty analysis, and complete logging. Semi-supervision, ViT-H, MedSAM, inter-observer analysis, and the 5\% tail are optional after the core evidence is complete.
+
+\begin{thebibliography}{9}
+
+\bibitem{jha2020kvasir}
+D. Jha, P. H. Smedsrud, M. A. Riegler, P. Halvorsen, T. de Lange, D. Johansen, and H. D. Johansen.
+Kvasir-SEG, a segmented polyp dataset.
+In \emph{MMM}, 2020.
+Dataset page. \url{https://datasets.simula.no/kvasir-seg/}.
+
+\bibitem{isic2018task1}
+International Skin Imaging Collaboration.
+ISIC 2018 Challenge, Task 1, Lesion Boundary Segmentation.
+\url{https://challenge.isic-archive.com/landing/2018/45/}.
+
+\bibitem{isic2018doi}
+International Skin Imaging Collaboration.
+ISIC 2018 Task 1 dataset record.
+\url{https://doi.org/10.34970/2020-DS01}.
+
+\bibitem{candemir2014}
+S. Candemir, S. Jaeger, K. Palmer, J. Musco, R. K. Singh, J. X. Zheng, A. E. Kohli, J. P. Sayre, and S. Antani.
+Lung segmentation in chest radiographs using anatomical atlases with nonrigid registration.
+\emph{IEEE Transactions on Medical Imaging}, 2014.
+
+\bibitem{nlmMontgomery}
+National Library of Medicine.
+Montgomery County chest X-ray set and manual masks.
+\url{https://data.lhncbc.nlm.nih.gov/public/Tuberculosis-Chest-X-ray-Datasets/Montgomery-County-CXR-Set/MontgomerySet/}.
+
+\bibitem{unet}
+O. Ronneberger, P. Fischer, and T. Brox.
+U-Net, convolutional networks for biomedical image segmentation.
+In \emph{MICCAI}, 2015.
+
+\bibitem{kirillov2023sam}
+A. Kirillov, E. Mintun, N. Ravi, H. Mao, C. Rolland, L. Gustafson, T. Xiao, S. Whitehead, A. C. Berg, W.-Y. Lo, P. Doll{\'a}r, and R. Girshick.
+Segment Anything.
+In \emph{ICCV}, 2023. \url{https://arxiv.org/abs/2304.02643}.
+
+\bibitem{ma2024medsam}
+J. Ma and B. Wang.
+MedSAM, medical image segmentation with foundation models.
+In \emph{MICCAI}, 2024. \url{https://arxiv.org/abs/2308.16184}.
+
+\end{thebibliography}
+
+\end{document}

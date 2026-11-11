@@ -1,0 +1,160 @@
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+import numpy as np
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+
+class DoubleConv(nn.Module):
+    def __init__(self, in_channels: int, out_channels: int) -> None:
+        super().__init__()
+        self.block = nn.Sequential(
+            nn.Conv2d(in_channels, out_channels, 3, padding=1, bias=False),
+            nn.BatchNorm2d(out_channels),
+            nn.ReLU(inplace=True),
+            nn.Conv2d(out_channels, out_channels, 3, padding=1, bias=False),
+            nn.BatchNorm2d(out_channels),
+            nn.ReLU(inplace=True),
+        )
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return self.block(x)
+
+
+class ScratchUNet(nn.Module):
+    def __init__(self) -> None:
+        super().__init__()
+        widths = (32, 64, 128, 256, 512)
+        self.down = nn.ModuleList()
+        channels = 3
+        for width in widths:
+            self.down.append(DoubleConv(channels, width))
+            channels = width
+        self.pool = nn.MaxPool2d(2)
+        self.up = nn.ModuleList()
+        for index in range(len(widths) - 1, 0, -1):
+            self.up.append(nn.ConvTranspose2d(widths[index], widths[index - 1], 2, stride=2))
+            self.up.append(DoubleConv(widths[index], widths[index - 1]))
+        self.head = nn.Conv2d(widths[0], 1, 1)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        skips = []
+        for block in self.down[:-1]:
+            x = block(x)
+            skips.append(x)
+            x = self.pool(x)
+        x = self.down[-1](x)
+        for index in range(0, len(self.up), 2):
+            x = self.up[index](x)
+            skip = skips[-1 - index // 2]
+            if x.shape[-2:] != skip.shape[-2:]:
+                x = F.interpolate(x, size=skip.shape[-2:], mode="bilinear", align_corners=False)
+            x = torch.cat([skip, x], dim=1)
+            x = self.up[index + 1](x)
+        return self.head(x)
+
+
+def build_unet(kind: str) -> nn.Module:
+    if kind == "unet_scratch":
+        return ScratchUNet()
+    if kind == "unet_pretrained":
+        import segmentation_models_pytorch as smp
+
+        return smp.Unet(
+            encoder_name="resnet34",
+            encoder_weights="imagenet",
+            in_channels=3,
+            classes=1,
+            activation=None,
+        )
+    raise ValueError(f"Unknown U-Net kind {kind}")
+
+
+def sam_checkpoint() -> Path:
+    configured = os.environ.get("SAM_CHECKPOINT")
+    candidates = [Path(configured)] if configured else []
+    candidates.extend(
+        [
+            Path("/home/data/medseg_data/checkpoints/sam_vit_b_01ec64.pth"),
+            Path("/home/data/medseg_data/checkpoints/sam_vit_b.pth"),
+        ]
+    )
+    candidates.extend(Path("/home/data/medseg_data/checkpoints").glob("*.pth"))
+    for candidate in candidates:
+        if candidate and candidate.exists() and candidate.stat().st_size > 100_000_000:
+            return candidate
+    raise FileNotFoundError("SAM ViT-B checkpoint was not found under /home/data/medseg_data/checkpoints")
+
+
+def load_sam(device: torch.device):
+    from segment_anything import SamPredictor, sam_model_registry
+
+    checkpoint = sam_checkpoint()
+    sam = sam_model_registry["vit_b"](checkpoint=str(checkpoint))
+    sam.to(device=device)
+    return sam, SamPredictor(sam), checkpoint
+
+
+def prompt_from_mask(mask: np.ndarray, kind: str, seed: int, jitter: float = 0.10) -> dict:
+    rng = np.random.default_rng(seed)
+    ys, xs = np.where(mask > 0)
+    if len(xs) == 0:
+        height, width = mask.shape
+        return {"kind": kind, "box": np.array([0, 0, width - 1, height - 1], dtype=np.float32)}
+    x0, x1 = float(xs.min()), float(xs.max())
+    y0, y1 = float(ys.min()), float(ys.max())
+    if kind in {"box", "noisy_box"}:
+        width = max(1.0, x1 - x0 + 1.0)
+        height = max(1.0, y1 - y0 + 1.0)
+        if kind == "noisy_box":
+            x0 += rng.uniform(-jitter, jitter) * width
+            x1 += rng.uniform(-jitter, jitter) * width
+            y0 += rng.uniform(-jitter, jitter) * height
+            y1 += rng.uniform(-jitter, jitter) * height
+        return {"kind": kind, "box": np.array([x0, y0, x1, y1], dtype=np.float32)}
+    positive = int(rng.integers(len(xs)))
+    outside_y, outside_x = np.where(mask == 0)
+    negative = int(rng.integers(len(outside_x))) if len(outside_x) else positive
+    return {
+        "kind": "point",
+        "points": np.array([[xs[positive], ys[positive]], [outside_x[negative], outside_y[negative]]], dtype=np.float32),
+        "labels": np.array([1, 0], dtype=np.int64),
+    }
+
+
+def predict_frozen_sam(predictor, image: np.ndarray, prompt: dict) -> np.ndarray:
+    predictor.set_image(image)
+    kwargs = {"multimask_output": True}
+    if "box" in prompt:
+        kwargs["box"] = prompt["box"]
+    else:
+        kwargs["point_coords"] = prompt["points"]
+        kwargs["point_labels"] = prompt["labels"]
+    masks, scores, _ = predictor.predict(**kwargs)
+    return masks[int(np.argmax(scores))].astype(np.uint8)
+
+
+def sam_adapter_forward(sam, embedding: torch.Tensor, prompt: dict, image_shape: tuple[int, int]) -> torch.Tensor:
+    device = embedding.device
+    if "box" in prompt:
+        box = torch.as_tensor(prompt["box"], dtype=torch.float32, device=device)[None, :]
+        box = sam.transform.apply_boxes_torch(box, image_shape)
+        sparse, dense = sam.prompt_encoder(points=None, boxes=box, masks=None)
+    else:
+        points = torch.as_tensor(prompt["points"], dtype=torch.float32, device=device)[None, :, :]
+        labels = torch.as_tensor(prompt["labels"], dtype=torch.int64, device=device)[None, :]
+        points = sam.transform.apply_coords_torch(points, image_shape)
+        sparse, dense = sam.prompt_encoder(points=(points, labels), boxes=None, masks=None)
+    low, _ = sam.mask_decoder(
+        image_embeddings=embedding,
+        image_pe=sam.prompt_encoder.get_dense_pe(),
+        sparse_prompt_embeddings=sparse,
+        dense_prompt_embeddings=dense,
+        multimask_output=False,
+    )
+    return low
+

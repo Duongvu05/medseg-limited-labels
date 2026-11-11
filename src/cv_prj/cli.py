@@ -1,0 +1,54 @@
+from __future__ import annotations
+
+import argparse
+import json
+
+from .common import REPO_ROOT
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(prog="medseg")
+    sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("prepare")
+    sub.add_parser("smoke")
+    registry = sub.add_parser("registry")
+    registry.add_argument("--docs", default=str(REPO_ROOT / "docs/experiment_list.md"))
+    registry.add_argument("--out", default=str(REPO_ROOT / "configs/registry.yaml"))
+    queue = sub.add_parser("queue")
+    queue.add_argument("--registry", default=str(REPO_ROOT / "configs/registry.yaml"))
+    queue.add_argument("--workers", type=int, default=2)
+    run = sub.add_parser("run")
+    run.add_argument("run_id")
+    sub.add_parser("aggregate")
+    args = parser.parse_args()
+    if args.command == "prepare":
+        from .data import prepare_all
+
+        print(json.dumps(prepare_all(), indent=2))
+    elif args.command == "smoke":
+        from .smoke import run_smoke
+
+        print(json.dumps(run_smoke(), indent=2))
+    elif args.command == "registry":
+        from .registry import generate
+
+        print(f"generated {len(generate(args.docs, args.out))} runs")
+    elif args.command == "queue":
+        from .queue import run_queue
+
+        print(json.dumps(run_queue(args.registry, args.workers), indent=2))
+    elif args.command == "run":
+        from .registry import load_registry
+        from .runner import run_one
+
+        cfg = next(row for row in load_registry() if row["run_id"] == args.run_id)
+        print(json.dumps(run_one(cfg), indent=2, default=str))
+    elif args.command == "aggregate":
+        from .aggregate import aggregate
+
+        print(json.dumps(aggregate("all", __import__("cv_prj.common", fromlist=["RUN_ROOT"]).RUN_ROOT), indent=2))
+
+
+if __name__ == "__main__":
+    main()
+
