@@ -115,6 +115,8 @@ def prompt_from_mask(mask: np.ndarray, kind: str, seed: int, jitter: float = 0.1
             x1 += rng.uniform(-jitter, jitter) * width
             y0 += rng.uniform(-jitter, jitter) * height
             y1 += rng.uniform(-jitter, jitter) * height
+        x0, x1 = np.clip(sorted((x0, x1)), 0, mask.shape[1] - 1)
+        y0, y1 = np.clip(sorted((y0, y1)), 0, mask.shape[0] - 1)
         return {"kind": kind, "box": np.array([x0, y0, x1, y1], dtype=np.float32)}
     positive = int(rng.integers(len(xs)))
     outside_y, outside_x = np.where(mask == 0)

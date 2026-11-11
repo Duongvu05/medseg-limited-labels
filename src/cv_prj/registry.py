@@ -52,17 +52,34 @@ def expand(spec: dict) -> list[dict]:
                                     "estimated_family_hours": family["hours"],
                                 }
                             )
-    output.sort(
-        key=lambda row: (
+    def order(row: dict) -> tuple:
+        if row["priority"] != "MUST":
+            return (PRIORITY_ORDER[row["priority"]], row["family_index"], row["queue_index"] if "queue_index" in row else 0)
+        if row["experiment_id"] == "A0":
+            stage = 0
+        elif row["experiment_id"] == "US" and row["label_fraction"] == 100 and row["seed"] == 17:
+            stage = 1
+        elif row["experiment_id"] == "UP" and row["label_fraction"] == 100 and row["seed"] == 17:
+            stage = 2
+        elif row["experiment_id"] == "S0":
+            stage = 3
+        elif row["label_fraction"] == 100:
+            stage = 4
+        else:
+            stage = {10: 5, 25: 6, 50: 7}.get(row["label_fraction"], 8)
+        model_order = {"unet_scratch": 0, "unet_pretrained": 1, "sam_adapted": 2, "sam_frozen": 3}
+        prompt_order = {"none": 0, "box": 1, "point": 2, "noisy_box": 3}
+        seed_order = {17: 0, 29: 1, 43: 2, 0: 0}
+        return (
             PRIORITY_ORDER[row["priority"]],
-            row["family_index"],
-            -row["label_fraction"],
+            stage,
+            model_order.get(row["model"], 9),
             row["dataset"],
-            row["model"],
-            row["prompt"],
-            row["seed"],
+            prompt_order.get(row["prompt"], 9),
+            seed_order.get(row["seed"], row["seed"]),
         )
-    )
+
+    output.sort(key=order)
     for index, row in enumerate(output, 1):
         row["queue_index"] = index
     return output

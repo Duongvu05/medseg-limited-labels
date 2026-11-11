@@ -78,22 +78,24 @@ def _row_from_paths(dataset: str, image_id: str, image_path: Path, mask_path: Pa
 
 
 def extract_kvasir() -> list[dict]:
-    import pandas as pd
+    import polars as pl
 
     rows = []
     for parquet in sorted((DATA_ROOT / "kvasir" / "data").glob("*.parquet")):
-        frame = pd.read_parquet(parquet)
+        frame = pl.read_parquet(parquet)
         columns = list(frame.columns)
         image_col = next((c for c in columns if c.lower() in {"image", "img", "images"}), columns[0])
         mask_col = next((c for c in columns if "mask" in c.lower()), None)
         if mask_col is None:
             mask_col = next((c for c in columns if c.lower() in {"annotation", "segmentation", "groundtruth"}), None)
         if mask_col is None:
-            mask_col = next((c for c in columns if c != image_col and isinstance(frame.iloc[0][c], (dict, bytes, bytearray))), columns[1])
-        for index, record in frame.iterrows():
+            mask_col = columns[1]
+        split_name = "validation" if "validation" in parquet.name.lower() else "train"
+        for index, record in enumerate(frame.iter_rows(named=True)):
             image = _as_image(record[image_col])
             mask = _as_image(record[mask_col])
-            rows.append(_save_pair("kvasir", image_id_from_row(record.to_dict()) + f"_{index}", image, mask, "kvasir", ""))
+            image_id = f"{split_name}_{image_id_from_row(record)}_{index}"
+            rows.append(_save_pair("kvasir", image_id, image, mask, "kvasir", ""))
     if len(rows) != 1000:
         raise RuntimeError(f"Kvasir audit found {len(rows)} pairs instead of 1000")
     return rows
@@ -142,27 +144,36 @@ def extract_cxr() -> list[dict]:
     root = DATA_ROOT / "cxr"
     rows = []
     seen = set()
-    masks = sorted(root.rglob("*_mask.png")) + sorted(root.rglob("*_mask.PNG"))
-    for mask in masks:
-        base = re.sub(r"_mask$", "", mask.stem, flags=re.IGNORECASE)
+    image_paths = sorted(
+        path
+        for path in root.rglob("*")
+        if path.is_file()
+        and path.suffix.lower() == ".png"
+        and re.match(r"^(MCUCXR|CHNCXR)_", path.name, flags=re.IGNORECASE)
+        and "mask" not in path.stem.lower()
+        and (path.parent.name.lower() in {"cxr_png", "images", "input"} or "cxr_png" in str(path).lower())
+    )
+    for image in image_paths:
+        base = image.stem
         if base in seen:
             continue
-        candidates = [mask.with_name(base + suffix) for suffix in (".png", ".jpg", ".jpeg", ".PNG", ".JPG")]
-        candidates.extend(
-            [
-                parent / directory / (base + suffix)
-                for parent in mask.parents
-                for directory in ("CXR_png", "images", "input")
-                for suffix in (".png", ".jpg", ".jpeg", ".PNG", ".JPG")
-            ]
-        )
-        candidates.extend(path for path in root.rglob(f"{base}.*") if path.stem == base)
-        image = next((path for path in candidates if path.exists()), None)
-        if image is None:
+        site = "montgomery" if base.upper().startswith("MCUCXR_") else "shenzhen"
+        if site == "shenzhen":
+            masks = sorted(root.rglob(f"{base}_mask.png")) + sorted(root.rglob(f"{base}_mask.PNG"))
+        else:
+            masks = sorted(
+                path
+                for path in root.rglob(f"{base}.png")
+                if path.parent.name.lower() == "masks" and path.stem == base
+            )
+        mask = next((path for path in masks if path.exists()), None)
+        if mask is None:
             continue
         seen.add(base)
-        site = "montgomery" if "mcu" in base.lower() or "montgomery" in str(image).lower() else "shenzhen"
         rows.append(_row_from_paths("chest", base, image, mask, site, ""))
+    if len(rows) != 704:
+        counts = {site: sum(row["site"] == site for row in rows) for site in ("montgomery", "shenzhen")}
+        raise RuntimeError(f"Chest audit found {len(rows)} pairs instead of 704. Site counts are {counts}")
     if not rows:
         raise RuntimeError(f"No chest image-mask pairs found under {root}")
     return rows
@@ -213,10 +224,23 @@ def prepare_all() -> dict:
     for extractor in (extract_kvasir, extract_isic, extract_cxr):
         all_rows.extend(extractor())
     assign_splits(all_rows)
+    duplicate_sha1 = {}
+    duplicate_phash = {}
+    for row in all_rows:
+        duplicate_sha1.setdefault((row["dataset"], row["sha1"]), []).append(row["image_id"])
+        duplicate_phash.setdefault((row["dataset"], row["phash"]), []).append(row["image_id"])
     for row in all_rows:
         _cache_one(row)
     fieldnames = ["dataset", "image_id", "group_id", "site", "split", "sha1", "phash", "image_path", "mask_path", "cache_path", "height", "width", "mask_fraction"]
     write_csv(MANIFEST_DIR / "split_manifest.csv", all_rows, fieldnames)
+    duplicate_rows = []
+    for key, values in sorted(duplicate_sha1.items()):
+        if len(values) > 1:
+            duplicate_rows.append({"hash_type": "sha1", "dataset": key[0], "hash": key[1], "image_ids": "|".join(values)})
+    for key, values in sorted(duplicate_phash.items()):
+        if len(values) > 1:
+            duplicate_rows.append({"hash_type": "phash", "dataset": key[0], "hash": key[1], "image_ids": "|".join(values)})
+    write_csv(MANIFEST_DIR / "duplicate_report.csv", duplicate_rows, ["hash_type", "dataset", "hash", "image_ids"])
     label_fields = fieldnames + ["label_fraction", "seed"]
     for dataset in ("kvasir", "isic", "chest"):
         train = [row for row in all_rows if row["dataset"] == dataset and row["split"] == "train"]
@@ -233,7 +257,21 @@ def prepare_all() -> dict:
                         copy["seed"] = str(seed)
                         output.append(copy)
                 write_csv(MANIFEST_DIR / f"labels_{dataset}_{fraction}_seed{seed}.csv", output, label_fields)
-    return {"rows": len(all_rows), "datasets": {name: sum(row["dataset"] == name for row in all_rows) for name in ("kvasir", "isic", "chest")}}
+    counts = {
+        name: {
+            "total": sum(row["dataset"] == name for row in all_rows),
+            "splits": {
+                split: sum(row["dataset"] == name and row["split"] == split for row in all_rows)
+                for split in ("train", "val", "test")
+            },
+            "sites": {
+                site: sum(row["dataset"] == name and row["site"] == site for row in all_rows)
+                for site in sorted({row["site"] for row in all_rows if row["dataset"] == name})
+            },
+        }
+        for name in ("kvasir", "isic", "chest")
+    }
+    return {"rows": len(all_rows), "datasets": counts, "duplicate_rows": len(duplicate_rows)}
 
 
 def sha1_file_text(value: str) -> str:
