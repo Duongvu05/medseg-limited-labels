@@ -9,6 +9,8 @@ from pathlib import Path
 import numpy as np
 import torch
 import torch.nn.functional as F
+import torchvision.transforms.functional as TF
+from torchvision.transforms import InterpolationMode
 from PIL import Image
 from torch.utils.data import DataLoader, Dataset
 
@@ -39,6 +41,15 @@ class CacheDataset(Dataset):
             if torch.rand((), generator=generator) < 0.5:
                 image = image.flip(-1)
                 mask_tensor = mask_tensor.flip(-1)
+            angle = float(torch.rand((), generator=generator) * 20.0 - 10.0)
+            scale = float(torch.rand((), generator=generator) * 0.2 + 0.9)
+            image = TF.affine(image, angle, [0, 0], scale, 0, interpolation=InterpolationMode.BILINEAR)
+            mask_tensor = TF.affine(mask_tensor, angle, [0, 0], scale, 0, interpolation=InterpolationMode.NEAREST)
+            if self.rows[index]["dataset"] != "chest":
+                brightness = float(torch.rand((), generator=generator) * 0.2 + 0.9)
+                contrast = float(torch.rand((), generator=generator) * 0.2 + 0.9)
+                image = TF.adjust_brightness(image, brightness)
+                image = TF.adjust_contrast(image, contrast)
         return image, mask_tensor
 
 
