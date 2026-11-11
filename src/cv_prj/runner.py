@@ -119,7 +119,7 @@ def train_unet(cfg: dict, train_rows: list[dict] | None = None, val_rows: list[d
     batch_size = int(os.environ.get("MEDSEG_BATCH_SIZE", "16"))
     epochs = int(os.environ.get("MEDSEG_MAX_EPOCHS", "100"))
     patience = int(os.environ.get("MEDSEG_PATIENCE", "15"))
-    loader = DataLoader(CacheDataset(train_rows, True, int(cfg["seed"])), batch_size=batch_size, shuffle=True, num_workers=2, pin_memory=DEVICE.type == "cuda")
+    loader = DataLoader(CacheDataset(train_rows, True, int(cfg["seed"])), batch_size=batch_size, shuffle=True, num_workers=int(os.environ.get("MEDSEG_NUM_WORKERS", "8")), pin_memory=DEVICE.type == "cuda")
     optimizer = torch.optim.AdamW(model.parameters(), lr=1e-3 if kind == "unet_scratch" else 3e-4, weight_decay=1e-4)
     scaler = torch.cuda.amp.GradScaler(enabled=DEVICE.type == "cuda")
     best = -1.0
@@ -337,7 +337,7 @@ def run_cross_site(cfg: dict) -> dict:
             test_rows = [row for row in rows if row["site"] == target and row["split"] == "test"]
             local = {**cfg, "run_id": cfg["run_id"] + f"__{source}_to_{target}", "model": "unet_pretrained", "dataset": "chest"}
             model = build_unet("unet_pretrained").to(DEVICE)
-            loader = DataLoader(CacheDataset(train_rows, True, int(cfg["seed"])), batch_size=16, shuffle=True, num_workers=2)
+            loader = DataLoader(CacheDataset(train_rows, True, int(cfg["seed"])), batch_size=16, shuffle=True, num_workers=int(os.environ.get("MEDSEG_NUM_WORKERS", "8")))
             optimizer = torch.optim.AdamW(model.parameters(), lr=3e-4, weight_decay=1e-4)
             for _ in range(int(os.environ.get("MEDSEG_CROSS_SITE_EPOCHS", "30"))):
                 model.train()
