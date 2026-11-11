@@ -87,7 +87,7 @@ def _launch(cfg: dict, estimates: dict[str, int]) -> subprocess.Popen:
     environment = os.environ.copy()
     environment["PYTHONUNBUFFERED"] = "1"
     environment["PATH"] = "/home/data/.local/bin:" + environment.get("PATH", "")
-    return subprocess.Popen(
+    process = subprocess.Popen(
         [sys.executable, "-m", "cv_prj", "run", cfg["run_id"]],
         cwd=REPO_ROOT,
         env=environment,
@@ -95,6 +95,8 @@ def _launch(cfg: dict, estimates: dict[str, int]) -> subprocess.Popen:
         stderr=subprocess.STDOUT,
         start_new_session=True,
     )
+    handle.close()
+    return process
 
 
 def _write_queue_summary(total: int, done: int, failed: int, active: dict, pending: list[dict]) -> None:

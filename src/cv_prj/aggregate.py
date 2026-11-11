@@ -50,8 +50,8 @@ def aggregate(kind: str, run_root: Path) -> dict:
     frame = pd.concat(frames, ignore_index=True)
     output = run_root / "aggregate"
     output.mkdir(parents=True, exist_ok=True)
-    means = frame.groupby(["dataset", "model", "label_fraction", "prompt"], dropna=False)[["dice", "iou", "hd95_px", "hd95_norm", "assd_px", "sensitivity", "precision"]].agg(["mean", "std"]).reset_index()
-    means.to_csv(output / "table_mean_std.csv", index=False)
+    single_seed = frame.groupby(["dataset", "model", "label_fraction", "prompt", "seed"], dropna=False)[["dice", "iou", "hd95_px", "hd95_norm", "assd_px", "sensitivity", "precision"]].mean().reset_index()
+    single_seed.to_csv(output / "table_single_seed.csv", index=False)
     if kind == "efficiency":
         summaries = []
         for summary_path in (run_root / "results").glob("*/summary.json"):
@@ -90,10 +90,10 @@ def aggregate(kind: str, run_root: Path) -> dict:
         for dataset, subset in frame.groupby("dataset"):
             plt.figure(figsize=(6, 4))
             for model, values in subset.groupby("model"):
-                curve = values.groupby("label_fraction")["dice"].agg(["mean", "std"]).reset_index()
+                curve = values.groupby("label_fraction")["dice"].mean().reset_index(name="mean")
                 if curve.empty:
                     continue
-                plt.errorbar(curve["label_fraction"], curve["mean"], yerr=curve["std"].fillna(0), marker="o", label=model)
+                plt.plot(curve["label_fraction"], curve["mean"], marker="o", label=model)
             plt.xlabel("Labeled training fraction")
             plt.ylabel("Mean per-image Dice")
             plt.title(f"Annotation efficiency, {dataset}")

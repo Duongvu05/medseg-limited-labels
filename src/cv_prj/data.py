@@ -199,6 +199,10 @@ def assign_splits(rows: list[dict]) -> None:
 
 
 def _cache_one(row: dict, size: int = 512) -> None:
+    cache_path = PREPARED_ROOT / row["dataset"] / "cache" / f"{row['image_id']}.npz"
+    if cache_path.exists():
+        row["cache_path"] = str(cache_path)
+        return
     image = Image.open(row["image_path"]).convert("RGB")
     mask = Image.open(row["mask_path"]).convert("L")
     scale = min(size / image.width, size / image.height)
@@ -210,11 +214,7 @@ def _cache_one(row: dict, size: int = 512) -> None:
     mask_array = np.zeros((size, size), dtype=np.uint8)
     image_array[top : top + height, left : left + width] = np.asarray(image.resize((width, height), Image.Resampling.BILINEAR))
     mask_array[top : top + height, left : left + width] = (np.asarray(mask.resize((width, height), Image.Resampling.NEAREST)) > 0).astype(np.uint8)
-    cache_path = PREPARED_ROOT / row["dataset"] / "cache" / f"{row['image_id']}.npz"
     cache_path.parent.mkdir(parents=True, exist_ok=True)
-    if cache_path.exists():
-        row["cache_path"] = str(cache_path)
-        return
     np.savez_compressed(cache_path, image=image_array, mask=mask_array, orig_h=image.height, orig_w=image.width, top=top, left=left, height=height, width=width)
     row["cache_path"] = str(cache_path)
 

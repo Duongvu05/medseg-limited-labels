@@ -23,7 +23,7 @@
       "seed": 17,
       "priority": "MUST",
       "family_index": 1,
-      "estimated_family_hours": 25,
+      "estimated_family_hours": 8,
       "queue_index": 2
     },
     {
@@ -36,7 +36,7 @@
       "seed": 17,
       "priority": "MUST",
       "family_index": 1,
-      "estimated_family_hours": 25,
+      "estimated_family_hours": 8,
       "queue_index": 3
     },
     {
@@ -49,7 +49,7 @@
       "seed": 17,
       "priority": "MUST",
       "family_index": 1,
-      "estimated_family_hours": 25,
+      "estimated_family_hours": 8,
       "queue_index": 4
     },
     {
@@ -62,7 +62,7 @@
       "seed": 17,
       "priority": "MUST",
       "family_index": 2,
-      "estimated_family_hours": 30,
+      "estimated_family_hours": 10,
       "queue_index": 5
     },
     {
@@ -75,7 +75,7 @@
       "seed": 17,
       "priority": "MUST",
       "family_index": 2,
-      "estimated_family_hours": 30,
+      "estimated_family_hours": 10,
       "queue_index": 6
     },
     {
@@ -88,7 +88,7 @@
       "seed": 17,
       "priority": "MUST",
       "family_index": 2,
-      "estimated_family_hours": 30,
+      "estimated_family_hours": 10,
       "queue_index": 7
     },
     {
@@ -101,34 +101,8 @@
       "seed": 17,
       "priority": "MUST",
       "family_index": 3,
-      "estimated_family_hours": 3,
+      "estimated_family_hours": 1,
       "queue_index": 8
-    },
-    {
-      "run_id": "S0__chest__f0__pbox__s29",
-      "experiment_id": "S0",
-      "dataset": "chest",
-      "model": "sam_frozen",
-      "label_fraction": 0,
-      "prompt": "box",
-      "seed": 29,
-      "priority": "MUST",
-      "family_index": 3,
-      "estimated_family_hours": 3,
-      "queue_index": 9
-    },
-    {
-      "run_id": "S0__chest__f0__pbox__s43",
-      "experiment_id": "S0",
-      "dataset": "chest",
-      "model": "sam_frozen",
-      "label_fraction": 0,
-      "prompt": "box",
-      "seed": 43,
-      "priority": "MUST",
-      "family_index": 3,
-      "estimated_family_hours": 3,
-      "queue_index": 10
     },
     {
       "run_id": "S0__chest__f0__ppoint__s17",
@@ -140,34 +114,8 @@
       "seed": 17,
       "priority": "MUST",
       "family_index": 3,
-      "estimated_family_hours": 3,
-      "queue_index": 11
-    },
-    {
-      "run_id": "S0__chest__f0__ppoint__s29",
-      "experiment_id": "S0",
-      "dataset": "chest",
-      "model": "sam_frozen",
-      "label_fraction": 0,
-      "prompt": "point",
-      "seed": 29,
-      "priority": "MUST",
-      "family_index": 3,
-      "estimated_family_hours": 3,
-      "queue_index": 12
-    },
-    {
-      "run_id": "S0__chest__f0__ppoint__s43",
-      "experiment_id": "S0",
-      "dataset": "chest",
-      "model": "sam_frozen",
-      "label_fraction": 0,
-      "prompt": "point",
-      "seed": 43,
-      "priority": "MUST",
-      "family_index": 3,
-      "estimated_family_hours": 3,
-      "queue_index": 13
+      "estimated_family_hours": 1,
+      "queue_index": 9
     },
     {
       "run_id": "S0__chest__f0__pnoisy_box__s17",
@@ -179,34 +127,8 @@
       "seed": 17,
       "priority": "MUST",
       "family_index": 3,
-      "estimated_family_hours": 3,
-      "queue_index": 14
-    },
-    {
-      "run_id": "S0__chest__f0__pnoisy_box__s29",
-      "experiment_id": "S0",
-      "dataset": "chest",
-      "model": "sam_frozen",
-      "label_fraction": 0,
-      "prompt": "noisy_box",
-      "seed": 29,
-      "priority": "MUST",
-      "family_index": 3,
-      "estimated_family_hours": 3,
-      "queue_index": 15
-    },
-    {
-      "run_id": "S0__chest__f0__pnoisy_box__s43",
-      "experiment_id": "S0",
-      "dataset": "chest",
-      "model": "sam_frozen",
-      "label_fraction": 0,
-      "prompt": "noisy_box",
-      "seed": 43,
-      "priority": "MUST",
-      "family_index": 3,
-      "estimated_family_hours": 3,
-      "queue_index": 16
+      "estimated_family_hours": 1,
+      "queue_index": 10
     },
     {
       "run_id": "S0__isic__f0__pbox__s17",
@@ -218,34 +140,8 @@
       "seed": 17,
       "priority": "MUST",
       "family_index": 3,
-      "estimated_family_hours": 3,
-      "queue_index": 17
-    },
-    {
-      "run_id": "S0__isic__f0__pbox__s29",
-      "experiment_id": "S0",
-      "dataset": "isic",
-      "model": "sam_frozen",
-      "label_fraction": 0,
-      "prompt": "box",
-      "seed": 29,
-      "priority": "MUST",
-      "family_index": 3,
-      "estimated_family_hours": 3,
-      "queue_index": 18
-    },
-    {
-      "run_id": "S0__isic__f0__pbox__s43",
-      "experiment_id": "S0",
-      "dataset": "isic",
-      "model": "sam_frozen",
-      "label_fraction": 0,
-      "prompt": "box",
-      "seed": 43,
-      "priority": "MUST",
-      "family_index": 3,
-      "estimated_family_hours": 3,
-      "queue_index": 19
+      "estimated_family_hours": 1,
+      "queue_index": 11
     },
     {
       "run_id": "S0__isic__f0__ppoint__s17",
@@ -257,34 +153,8 @@
       "seed": 17,
       "priority": "MUST",
       "family_index": 3,
-      "estimated_family_hours": 3,
-      "queue_index": 20
-    },
-    {
-      "run_id": "S0__isic__f0__ppoint__s29",
-      "experiment_id": "S0",
-      "dataset": "isic",
-      "model": "sam_frozen",
-      "label_fraction": 0,
-      "prompt": "point",
-      "seed": 29,
-      "priority": "MUST",
-      "family_index": 3,
-      "estimated_family_hours": 3,
-      "queue_index": 21
-    },
-    {
-      "run_id": "S0__isic__f0__ppoint__s43",
-      "experiment_id": "S0",
-      "dataset": "isic",
-      "model": "sam_frozen",
-      "label_fraction": 0,
-      "prompt": "point",
-      "seed": 43,
-      "priority": "MUST",
-      "family_index": 3,
-      "estimated_family_hours": 3,
-      "queue_index": 22
+      "estimated_family_hours": 1,
+      "queue_index": 12
     },
     {
       "run_id": "S0__isic__f0__pnoisy_box__s17",
@@ -296,34 +166,8 @@
       "seed": 17,
       "priority": "MUST",
       "family_index": 3,
-      "estimated_family_hours": 3,
-      "queue_index": 23
-    },
-    {
-      "run_id": "S0__isic__f0__pnoisy_box__s29",
-      "experiment_id": "S0",
-      "dataset": "isic",
-      "model": "sam_frozen",
-      "label_fraction": 0,
-      "prompt": "noisy_box",
-      "seed": 29,
-      "priority": "MUST",
-      "family_index": 3,
-      "estimated_family_hours": 3,
-      "queue_index": 24
-    },
-    {
-      "run_id": "S0__isic__f0__pnoisy_box__s43",
-      "experiment_id": "S0",
-      "dataset": "isic",
-      "model": "sam_frozen",
-      "label_fraction": 0,
-      "prompt": "noisy_box",
-      "seed": 43,
-      "priority": "MUST",
-      "family_index": 3,
-      "estimated_family_hours": 3,
-      "queue_index": 25
+      "estimated_family_hours": 1,
+      "queue_index": 13
     },
     {
       "run_id": "S0__kvasir__f0__pbox__s17",
@@ -335,34 +179,8 @@
       "seed": 17,
       "priority": "MUST",
       "family_index": 3,
-      "estimated_family_hours": 3,
-      "queue_index": 26
-    },
-    {
-      "run_id": "S0__kvasir__f0__pbox__s29",
-      "experiment_id": "S0",
-      "dataset": "kvasir",
-      "model": "sam_frozen",
-      "label_fraction": 0,
-      "prompt": "box",
-      "seed": 29,
-      "priority": "MUST",
-      "family_index": 3,
-      "estimated_family_hours": 3,
-      "queue_index": 27
-    },
-    {
-      "run_id": "S0__kvasir__f0__pbox__s43",
-      "experiment_id": "S0",
-      "dataset": "kvasir",
-      "model": "sam_frozen",
-      "label_fraction": 0,
-      "prompt": "box",
-      "seed": 43,
-      "priority": "MUST",
-      "family_index": 3,
-      "estimated_family_hours": 3,
-      "queue_index": 28
+      "estimated_family_hours": 1,
+      "queue_index": 14
     },
     {
       "run_id": "S0__kvasir__f0__ppoint__s17",
@@ -374,34 +192,8 @@
       "seed": 17,
       "priority": "MUST",
       "family_index": 3,
-      "estimated_family_hours": 3,
-      "queue_index": 29
-    },
-    {
-      "run_id": "S0__kvasir__f0__ppoint__s29",
-      "experiment_id": "S0",
-      "dataset": "kvasir",
-      "model": "sam_frozen",
-      "label_fraction": 0,
-      "prompt": "point",
-      "seed": 29,
-      "priority": "MUST",
-      "family_index": 3,
-      "estimated_family_hours": 3,
-      "queue_index": 30
-    },
-    {
-      "run_id": "S0__kvasir__f0__ppoint__s43",
-      "experiment_id": "S0",
-      "dataset": "kvasir",
-      "model": "sam_frozen",
-      "label_fraction": 0,
-      "prompt": "point",
-      "seed": 43,
-      "priority": "MUST",
-      "family_index": 3,
-      "estimated_family_hours": 3,
-      "queue_index": 31
+      "estimated_family_hours": 1,
+      "queue_index": 15
     },
     {
       "run_id": "S0__kvasir__f0__pnoisy_box__s17",
@@ -413,190 +205,8 @@
       "seed": 17,
       "priority": "MUST",
       "family_index": 3,
-      "estimated_family_hours": 3,
-      "queue_index": 32
-    },
-    {
-      "run_id": "S0__kvasir__f0__pnoisy_box__s29",
-      "experiment_id": "S0",
-      "dataset": "kvasir",
-      "model": "sam_frozen",
-      "label_fraction": 0,
-      "prompt": "noisy_box",
-      "seed": 29,
-      "priority": "MUST",
-      "family_index": 3,
-      "estimated_family_hours": 3,
-      "queue_index": 33
-    },
-    {
-      "run_id": "S0__kvasir__f0__pnoisy_box__s43",
-      "experiment_id": "S0",
-      "dataset": "kvasir",
-      "model": "sam_frozen",
-      "label_fraction": 0,
-      "prompt": "noisy_box",
-      "seed": 43,
-      "priority": "MUST",
-      "family_index": 3,
-      "estimated_family_hours": 3,
-      "queue_index": 34
-    },
-    {
-      "run_id": "US__chest__f100__pnone__s29",
-      "experiment_id": "US",
-      "dataset": "chest",
-      "model": "unet_scratch",
-      "label_fraction": 100,
-      "prompt": "none",
-      "seed": 29,
-      "priority": "MUST",
-      "family_index": 1,
-      "estimated_family_hours": 25,
-      "queue_index": 35
-    },
-    {
-      "run_id": "US__chest__f100__pnone__s43",
-      "experiment_id": "US",
-      "dataset": "chest",
-      "model": "unet_scratch",
-      "label_fraction": 100,
-      "prompt": "none",
-      "seed": 43,
-      "priority": "MUST",
-      "family_index": 1,
-      "estimated_family_hours": 25,
-      "queue_index": 36
-    },
-    {
-      "run_id": "US__isic__f100__pnone__s29",
-      "experiment_id": "US",
-      "dataset": "isic",
-      "model": "unet_scratch",
-      "label_fraction": 100,
-      "prompt": "none",
-      "seed": 29,
-      "priority": "MUST",
-      "family_index": 1,
-      "estimated_family_hours": 25,
-      "queue_index": 37
-    },
-    {
-      "run_id": "US__isic__f100__pnone__s43",
-      "experiment_id": "US",
-      "dataset": "isic",
-      "model": "unet_scratch",
-      "label_fraction": 100,
-      "prompt": "none",
-      "seed": 43,
-      "priority": "MUST",
-      "family_index": 1,
-      "estimated_family_hours": 25,
-      "queue_index": 38
-    },
-    {
-      "run_id": "US__kvasir__f100__pnone__s29",
-      "experiment_id": "US",
-      "dataset": "kvasir",
-      "model": "unet_scratch",
-      "label_fraction": 100,
-      "prompt": "none",
-      "seed": 29,
-      "priority": "MUST",
-      "family_index": 1,
-      "estimated_family_hours": 25,
-      "queue_index": 39
-    },
-    {
-      "run_id": "US__kvasir__f100__pnone__s43",
-      "experiment_id": "US",
-      "dataset": "kvasir",
-      "model": "unet_scratch",
-      "label_fraction": 100,
-      "prompt": "none",
-      "seed": 43,
-      "priority": "MUST",
-      "family_index": 1,
-      "estimated_family_hours": 25,
-      "queue_index": 40
-    },
-    {
-      "run_id": "UP__chest__f100__pnone__s29",
-      "experiment_id": "UP",
-      "dataset": "chest",
-      "model": "unet_pretrained",
-      "label_fraction": 100,
-      "prompt": "none",
-      "seed": 29,
-      "priority": "MUST",
-      "family_index": 2,
-      "estimated_family_hours": 30,
-      "queue_index": 41
-    },
-    {
-      "run_id": "UP__chest__f100__pnone__s43",
-      "experiment_id": "UP",
-      "dataset": "chest",
-      "model": "unet_pretrained",
-      "label_fraction": 100,
-      "prompt": "none",
-      "seed": 43,
-      "priority": "MUST",
-      "family_index": 2,
-      "estimated_family_hours": 30,
-      "queue_index": 42
-    },
-    {
-      "run_id": "UP__isic__f100__pnone__s29",
-      "experiment_id": "UP",
-      "dataset": "isic",
-      "model": "unet_pretrained",
-      "label_fraction": 100,
-      "prompt": "none",
-      "seed": 29,
-      "priority": "MUST",
-      "family_index": 2,
-      "estimated_family_hours": 30,
-      "queue_index": 43
-    },
-    {
-      "run_id": "UP__isic__f100__pnone__s43",
-      "experiment_id": "UP",
-      "dataset": "isic",
-      "model": "unet_pretrained",
-      "label_fraction": 100,
-      "prompt": "none",
-      "seed": 43,
-      "priority": "MUST",
-      "family_index": 2,
-      "estimated_family_hours": 30,
-      "queue_index": 44
-    },
-    {
-      "run_id": "UP__kvasir__f100__pnone__s29",
-      "experiment_id": "UP",
-      "dataset": "kvasir",
-      "model": "unet_pretrained",
-      "label_fraction": 100,
-      "prompt": "none",
-      "seed": 29,
-      "priority": "MUST",
-      "family_index": 2,
-      "estimated_family_hours": 30,
-      "queue_index": 45
-    },
-    {
-      "run_id": "UP__kvasir__f100__pnone__s43",
-      "experiment_id": "UP",
-      "dataset": "kvasir",
-      "model": "unet_pretrained",
-      "label_fraction": 100,
-      "prompt": "none",
-      "seed": 43,
-      "priority": "MUST",
-      "family_index": 2,
-      "estimated_family_hours": 30,
-      "queue_index": 46
+      "estimated_family_hours": 1,
+      "queue_index": 16
     },
     {
       "run_id": "S1__chest__f100__pnoisy_box__s17",
@@ -608,34 +218,8 @@
       "seed": 17,
       "priority": "MUST",
       "family_index": 4,
-      "estimated_family_hours": 19,
-      "queue_index": 47
-    },
-    {
-      "run_id": "S1__chest__f100__pnoisy_box__s29",
-      "experiment_id": "S1",
-      "dataset": "chest",
-      "model": "sam_adapted",
-      "label_fraction": 100,
-      "prompt": "noisy_box",
-      "seed": 29,
-      "priority": "MUST",
-      "family_index": 4,
-      "estimated_family_hours": 19,
-      "queue_index": 48
-    },
-    {
-      "run_id": "S1__chest__f100__pnoisy_box__s43",
-      "experiment_id": "S1",
-      "dataset": "chest",
-      "model": "sam_adapted",
-      "label_fraction": 100,
-      "prompt": "noisy_box",
-      "seed": 43,
-      "priority": "MUST",
-      "family_index": 4,
-      "estimated_family_hours": 19,
-      "queue_index": 49
+      "estimated_family_hours": 6,
+      "queue_index": 17
     },
     {
       "run_id": "S1__isic__f100__pnoisy_box__s17",
@@ -647,34 +231,8 @@
       "seed": 17,
       "priority": "MUST",
       "family_index": 4,
-      "estimated_family_hours": 19,
-      "queue_index": 50
-    },
-    {
-      "run_id": "S1__isic__f100__pnoisy_box__s29",
-      "experiment_id": "S1",
-      "dataset": "isic",
-      "model": "sam_adapted",
-      "label_fraction": 100,
-      "prompt": "noisy_box",
-      "seed": 29,
-      "priority": "MUST",
-      "family_index": 4,
-      "estimated_family_hours": 19,
-      "queue_index": 51
-    },
-    {
-      "run_id": "S1__isic__f100__pnoisy_box__s43",
-      "experiment_id": "S1",
-      "dataset": "isic",
-      "model": "sam_adapted",
-      "label_fraction": 100,
-      "prompt": "noisy_box",
-      "seed": 43,
-      "priority": "MUST",
-      "family_index": 4,
-      "estimated_family_hours": 19,
-      "queue_index": 52
+      "estimated_family_hours": 6,
+      "queue_index": 18
     },
     {
       "run_id": "S1__kvasir__f100__pnoisy_box__s17",
@@ -686,34 +244,8 @@
       "seed": 17,
       "priority": "MUST",
       "family_index": 4,
-      "estimated_family_hours": 19,
-      "queue_index": 53
-    },
-    {
-      "run_id": "S1__kvasir__f100__pnoisy_box__s29",
-      "experiment_id": "S1",
-      "dataset": "kvasir",
-      "model": "sam_adapted",
-      "label_fraction": 100,
-      "prompt": "noisy_box",
-      "seed": 29,
-      "priority": "MUST",
-      "family_index": 4,
-      "estimated_family_hours": 19,
-      "queue_index": 54
-    },
-    {
-      "run_id": "S1__kvasir__f100__pnoisy_box__s43",
-      "experiment_id": "S1",
-      "dataset": "kvasir",
-      "model": "sam_adapted",
-      "label_fraction": 100,
-      "prompt": "noisy_box",
-      "seed": 43,
-      "priority": "MUST",
-      "family_index": 4,
-      "estimated_family_hours": 19,
-      "queue_index": 55
+      "estimated_family_hours": 6,
+      "queue_index": 19
     },
     {
       "run_id": "US__chest__f10__pnone__s17",
@@ -725,34 +257,8 @@
       "seed": 17,
       "priority": "MUST",
       "family_index": 1,
-      "estimated_family_hours": 25,
-      "queue_index": 56
-    },
-    {
-      "run_id": "US__chest__f10__pnone__s29",
-      "experiment_id": "US",
-      "dataset": "chest",
-      "model": "unet_scratch",
-      "label_fraction": 10,
-      "prompt": "none",
-      "seed": 29,
-      "priority": "MUST",
-      "family_index": 1,
-      "estimated_family_hours": 25,
-      "queue_index": 57
-    },
-    {
-      "run_id": "US__chest__f10__pnone__s43",
-      "experiment_id": "US",
-      "dataset": "chest",
-      "model": "unet_scratch",
-      "label_fraction": 10,
-      "prompt": "none",
-      "seed": 43,
-      "priority": "MUST",
-      "family_index": 1,
-      "estimated_family_hours": 25,
-      "queue_index": 58
+      "estimated_family_hours": 8,
+      "queue_index": 20
     },
     {
       "run_id": "US__isic__f10__pnone__s17",
@@ -764,34 +270,8 @@
       "seed": 17,
       "priority": "MUST",
       "family_index": 1,
-      "estimated_family_hours": 25,
-      "queue_index": 59
-    },
-    {
-      "run_id": "US__isic__f10__pnone__s29",
-      "experiment_id": "US",
-      "dataset": "isic",
-      "model": "unet_scratch",
-      "label_fraction": 10,
-      "prompt": "none",
-      "seed": 29,
-      "priority": "MUST",
-      "family_index": 1,
-      "estimated_family_hours": 25,
-      "queue_index": 60
-    },
-    {
-      "run_id": "US__isic__f10__pnone__s43",
-      "experiment_id": "US",
-      "dataset": "isic",
-      "model": "unet_scratch",
-      "label_fraction": 10,
-      "prompt": "none",
-      "seed": 43,
-      "priority": "MUST",
-      "family_index": 1,
-      "estimated_family_hours": 25,
-      "queue_index": 61
+      "estimated_family_hours": 8,
+      "queue_index": 21
     },
     {
       "run_id": "US__kvasir__f10__pnone__s17",
@@ -803,34 +283,8 @@
       "seed": 17,
       "priority": "MUST",
       "family_index": 1,
-      "estimated_family_hours": 25,
-      "queue_index": 62
-    },
-    {
-      "run_id": "US__kvasir__f10__pnone__s29",
-      "experiment_id": "US",
-      "dataset": "kvasir",
-      "model": "unet_scratch",
-      "label_fraction": 10,
-      "prompt": "none",
-      "seed": 29,
-      "priority": "MUST",
-      "family_index": 1,
-      "estimated_family_hours": 25,
-      "queue_index": 63
-    },
-    {
-      "run_id": "US__kvasir__f10__pnone__s43",
-      "experiment_id": "US",
-      "dataset": "kvasir",
-      "model": "unet_scratch",
-      "label_fraction": 10,
-      "prompt": "none",
-      "seed": 43,
-      "priority": "MUST",
-      "family_index": 1,
-      "estimated_family_hours": 25,
-      "queue_index": 64
+      "estimated_family_hours": 8,
+      "queue_index": 22
     },
     {
       "run_id": "UP__chest__f10__pnone__s17",
@@ -842,34 +296,8 @@
       "seed": 17,
       "priority": "MUST",
       "family_index": 2,
-      "estimated_family_hours": 30,
-      "queue_index": 65
-    },
-    {
-      "run_id": "UP__chest__f10__pnone__s29",
-      "experiment_id": "UP",
-      "dataset": "chest",
-      "model": "unet_pretrained",
-      "label_fraction": 10,
-      "prompt": "none",
-      "seed": 29,
-      "priority": "MUST",
-      "family_index": 2,
-      "estimated_family_hours": 30,
-      "queue_index": 66
-    },
-    {
-      "run_id": "UP__chest__f10__pnone__s43",
-      "experiment_id": "UP",
-      "dataset": "chest",
-      "model": "unet_pretrained",
-      "label_fraction": 10,
-      "prompt": "none",
-      "seed": 43,
-      "priority": "MUST",
-      "family_index": 2,
-      "estimated_family_hours": 30,
-      "queue_index": 67
+      "estimated_family_hours": 10,
+      "queue_index": 23
     },
     {
       "run_id": "UP__isic__f10__pnone__s17",
@@ -881,34 +309,8 @@
       "seed": 17,
       "priority": "MUST",
       "family_index": 2,
-      "estimated_family_hours": 30,
-      "queue_index": 68
-    },
-    {
-      "run_id": "UP__isic__f10__pnone__s29",
-      "experiment_id": "UP",
-      "dataset": "isic",
-      "model": "unet_pretrained",
-      "label_fraction": 10,
-      "prompt": "none",
-      "seed": 29,
-      "priority": "MUST",
-      "family_index": 2,
-      "estimated_family_hours": 30,
-      "queue_index": 69
-    },
-    {
-      "run_id": "UP__isic__f10__pnone__s43",
-      "experiment_id": "UP",
-      "dataset": "isic",
-      "model": "unet_pretrained",
-      "label_fraction": 10,
-      "prompt": "none",
-      "seed": 43,
-      "priority": "MUST",
-      "family_index": 2,
-      "estimated_family_hours": 30,
-      "queue_index": 70
+      "estimated_family_hours": 10,
+      "queue_index": 24
     },
     {
       "run_id": "UP__kvasir__f10__pnone__s17",
@@ -920,34 +322,8 @@
       "seed": 17,
       "priority": "MUST",
       "family_index": 2,
-      "estimated_family_hours": 30,
-      "queue_index": 71
-    },
-    {
-      "run_id": "UP__kvasir__f10__pnone__s29",
-      "experiment_id": "UP",
-      "dataset": "kvasir",
-      "model": "unet_pretrained",
-      "label_fraction": 10,
-      "prompt": "none",
-      "seed": 29,
-      "priority": "MUST",
-      "family_index": 2,
-      "estimated_family_hours": 30,
-      "queue_index": 72
-    },
-    {
-      "run_id": "UP__kvasir__f10__pnone__s43",
-      "experiment_id": "UP",
-      "dataset": "kvasir",
-      "model": "unet_pretrained",
-      "label_fraction": 10,
-      "prompt": "none",
-      "seed": 43,
-      "priority": "MUST",
-      "family_index": 2,
-      "estimated_family_hours": 30,
-      "queue_index": 73
+      "estimated_family_hours": 10,
+      "queue_index": 25
     },
     {
       "run_id": "S1__chest__f10__pnoisy_box__s17",
@@ -959,34 +335,8 @@
       "seed": 17,
       "priority": "MUST",
       "family_index": 4,
-      "estimated_family_hours": 19,
-      "queue_index": 74
-    },
-    {
-      "run_id": "S1__chest__f10__pnoisy_box__s29",
-      "experiment_id": "S1",
-      "dataset": "chest",
-      "model": "sam_adapted",
-      "label_fraction": 10,
-      "prompt": "noisy_box",
-      "seed": 29,
-      "priority": "MUST",
-      "family_index": 4,
-      "estimated_family_hours": 19,
-      "queue_index": 75
-    },
-    {
-      "run_id": "S1__chest__f10__pnoisy_box__s43",
-      "experiment_id": "S1",
-      "dataset": "chest",
-      "model": "sam_adapted",
-      "label_fraction": 10,
-      "prompt": "noisy_box",
-      "seed": 43,
-      "priority": "MUST",
-      "family_index": 4,
-      "estimated_family_hours": 19,
-      "queue_index": 76
+      "estimated_family_hours": 6,
+      "queue_index": 26
     },
     {
       "run_id": "S1__isic__f10__pnoisy_box__s17",
@@ -998,34 +348,8 @@
       "seed": 17,
       "priority": "MUST",
       "family_index": 4,
-      "estimated_family_hours": 19,
-      "queue_index": 77
-    },
-    {
-      "run_id": "S1__isic__f10__pnoisy_box__s29",
-      "experiment_id": "S1",
-      "dataset": "isic",
-      "model": "sam_adapted",
-      "label_fraction": 10,
-      "prompt": "noisy_box",
-      "seed": 29,
-      "priority": "MUST",
-      "family_index": 4,
-      "estimated_family_hours": 19,
-      "queue_index": 78
-    },
-    {
-      "run_id": "S1__isic__f10__pnoisy_box__s43",
-      "experiment_id": "S1",
-      "dataset": "isic",
-      "model": "sam_adapted",
-      "label_fraction": 10,
-      "prompt": "noisy_box",
-      "seed": 43,
-      "priority": "MUST",
-      "family_index": 4,
-      "estimated_family_hours": 19,
-      "queue_index": 79
+      "estimated_family_hours": 6,
+      "queue_index": 27
     },
     {
       "run_id": "S1__kvasir__f10__pnoisy_box__s17",
@@ -1037,34 +361,8 @@
       "seed": 17,
       "priority": "MUST",
       "family_index": 4,
-      "estimated_family_hours": 19,
-      "queue_index": 80
-    },
-    {
-      "run_id": "S1__kvasir__f10__pnoisy_box__s29",
-      "experiment_id": "S1",
-      "dataset": "kvasir",
-      "model": "sam_adapted",
-      "label_fraction": 10,
-      "prompt": "noisy_box",
-      "seed": 29,
-      "priority": "MUST",
-      "family_index": 4,
-      "estimated_family_hours": 19,
-      "queue_index": 81
-    },
-    {
-      "run_id": "S1__kvasir__f10__pnoisy_box__s43",
-      "experiment_id": "S1",
-      "dataset": "kvasir",
-      "model": "sam_adapted",
-      "label_fraction": 10,
-      "prompt": "noisy_box",
-      "seed": 43,
-      "priority": "MUST",
-      "family_index": 4,
-      "estimated_family_hours": 19,
-      "queue_index": 82
+      "estimated_family_hours": 6,
+      "queue_index": 28
     },
     {
       "run_id": "US__chest__f25__pnone__s17",
@@ -1076,34 +374,8 @@
       "seed": 17,
       "priority": "MUST",
       "family_index": 1,
-      "estimated_family_hours": 25,
-      "queue_index": 83
-    },
-    {
-      "run_id": "US__chest__f25__pnone__s29",
-      "experiment_id": "US",
-      "dataset": "chest",
-      "model": "unet_scratch",
-      "label_fraction": 25,
-      "prompt": "none",
-      "seed": 29,
-      "priority": "MUST",
-      "family_index": 1,
-      "estimated_family_hours": 25,
-      "queue_index": 84
-    },
-    {
-      "run_id": "US__chest__f25__pnone__s43",
-      "experiment_id": "US",
-      "dataset": "chest",
-      "model": "unet_scratch",
-      "label_fraction": 25,
-      "prompt": "none",
-      "seed": 43,
-      "priority": "MUST",
-      "family_index": 1,
-      "estimated_family_hours": 25,
-      "queue_index": 85
+      "estimated_family_hours": 8,
+      "queue_index": 29
     },
     {
       "run_id": "US__isic__f25__pnone__s17",
@@ -1115,34 +387,8 @@
       "seed": 17,
       "priority": "MUST",
       "family_index": 1,
-      "estimated_family_hours": 25,
-      "queue_index": 86
-    },
-    {
-      "run_id": "US__isic__f25__pnone__s29",
-      "experiment_id": "US",
-      "dataset": "isic",
-      "model": "unet_scratch",
-      "label_fraction": 25,
-      "prompt": "none",
-      "seed": 29,
-      "priority": "MUST",
-      "family_index": 1,
-      "estimated_family_hours": 25,
-      "queue_index": 87
-    },
-    {
-      "run_id": "US__isic__f25__pnone__s43",
-      "experiment_id": "US",
-      "dataset": "isic",
-      "model": "unet_scratch",
-      "label_fraction": 25,
-      "prompt": "none",
-      "seed": 43,
-      "priority": "MUST",
-      "family_index": 1,
-      "estimated_family_hours": 25,
-      "queue_index": 88
+      "estimated_family_hours": 8,
+      "queue_index": 30
     },
     {
       "run_id": "US__kvasir__f25__pnone__s17",
@@ -1154,34 +400,8 @@
       "seed": 17,
       "priority": "MUST",
       "family_index": 1,
-      "estimated_family_hours": 25,
-      "queue_index": 89
-    },
-    {
-      "run_id": "US__kvasir__f25__pnone__s29",
-      "experiment_id": "US",
-      "dataset": "kvasir",
-      "model": "unet_scratch",
-      "label_fraction": 25,
-      "prompt": "none",
-      "seed": 29,
-      "priority": "MUST",
-      "family_index": 1,
-      "estimated_family_hours": 25,
-      "queue_index": 90
-    },
-    {
-      "run_id": "US__kvasir__f25__pnone__s43",
-      "experiment_id": "US",
-      "dataset": "kvasir",
-      "model": "unet_scratch",
-      "label_fraction": 25,
-      "prompt": "none",
-      "seed": 43,
-      "priority": "MUST",
-      "family_index": 1,
-      "estimated_family_hours": 25,
-      "queue_index": 91
+      "estimated_family_hours": 8,
+      "queue_index": 31
     },
     {
       "run_id": "UP__chest__f25__pnone__s17",
@@ -1193,34 +413,8 @@
       "seed": 17,
       "priority": "MUST",
       "family_index": 2,
-      "estimated_family_hours": 30,
-      "queue_index": 92
-    },
-    {
-      "run_id": "UP__chest__f25__pnone__s29",
-      "experiment_id": "UP",
-      "dataset": "chest",
-      "model": "unet_pretrained",
-      "label_fraction": 25,
-      "prompt": "none",
-      "seed": 29,
-      "priority": "MUST",
-      "family_index": 2,
-      "estimated_family_hours": 30,
-      "queue_index": 93
-    },
-    {
-      "run_id": "UP__chest__f25__pnone__s43",
-      "experiment_id": "UP",
-      "dataset": "chest",
-      "model": "unet_pretrained",
-      "label_fraction": 25,
-      "prompt": "none",
-      "seed": 43,
-      "priority": "MUST",
-      "family_index": 2,
-      "estimated_family_hours": 30,
-      "queue_index": 94
+      "estimated_family_hours": 10,
+      "queue_index": 32
     },
     {
       "run_id": "UP__isic__f25__pnone__s17",
@@ -1232,34 +426,8 @@
       "seed": 17,
       "priority": "MUST",
       "family_index": 2,
-      "estimated_family_hours": 30,
-      "queue_index": 95
-    },
-    {
-      "run_id": "UP__isic__f25__pnone__s29",
-      "experiment_id": "UP",
-      "dataset": "isic",
-      "model": "unet_pretrained",
-      "label_fraction": 25,
-      "prompt": "none",
-      "seed": 29,
-      "priority": "MUST",
-      "family_index": 2,
-      "estimated_family_hours": 30,
-      "queue_index": 96
-    },
-    {
-      "run_id": "UP__isic__f25__pnone__s43",
-      "experiment_id": "UP",
-      "dataset": "isic",
-      "model": "unet_pretrained",
-      "label_fraction": 25,
-      "prompt": "none",
-      "seed": 43,
-      "priority": "MUST",
-      "family_index": 2,
-      "estimated_family_hours": 30,
-      "queue_index": 97
+      "estimated_family_hours": 10,
+      "queue_index": 33
     },
     {
       "run_id": "UP__kvasir__f25__pnone__s17",
@@ -1271,34 +439,8 @@
       "seed": 17,
       "priority": "MUST",
       "family_index": 2,
-      "estimated_family_hours": 30,
-      "queue_index": 98
-    },
-    {
-      "run_id": "UP__kvasir__f25__pnone__s29",
-      "experiment_id": "UP",
-      "dataset": "kvasir",
-      "model": "unet_pretrained",
-      "label_fraction": 25,
-      "prompt": "none",
-      "seed": 29,
-      "priority": "MUST",
-      "family_index": 2,
-      "estimated_family_hours": 30,
-      "queue_index": 99
-    },
-    {
-      "run_id": "UP__kvasir__f25__pnone__s43",
-      "experiment_id": "UP",
-      "dataset": "kvasir",
-      "model": "unet_pretrained",
-      "label_fraction": 25,
-      "prompt": "none",
-      "seed": 43,
-      "priority": "MUST",
-      "family_index": 2,
-      "estimated_family_hours": 30,
-      "queue_index": 100
+      "estimated_family_hours": 10,
+      "queue_index": 34
     },
     {
       "run_id": "S1__chest__f25__pnoisy_box__s17",
@@ -1310,34 +452,8 @@
       "seed": 17,
       "priority": "MUST",
       "family_index": 4,
-      "estimated_family_hours": 19,
-      "queue_index": 101
-    },
-    {
-      "run_id": "S1__chest__f25__pnoisy_box__s29",
-      "experiment_id": "S1",
-      "dataset": "chest",
-      "model": "sam_adapted",
-      "label_fraction": 25,
-      "prompt": "noisy_box",
-      "seed": 29,
-      "priority": "MUST",
-      "family_index": 4,
-      "estimated_family_hours": 19,
-      "queue_index": 102
-    },
-    {
-      "run_id": "S1__chest__f25__pnoisy_box__s43",
-      "experiment_id": "S1",
-      "dataset": "chest",
-      "model": "sam_adapted",
-      "label_fraction": 25,
-      "prompt": "noisy_box",
-      "seed": 43,
-      "priority": "MUST",
-      "family_index": 4,
-      "estimated_family_hours": 19,
-      "queue_index": 103
+      "estimated_family_hours": 6,
+      "queue_index": 35
     },
     {
       "run_id": "S1__isic__f25__pnoisy_box__s17",
@@ -1349,34 +465,8 @@
       "seed": 17,
       "priority": "MUST",
       "family_index": 4,
-      "estimated_family_hours": 19,
-      "queue_index": 104
-    },
-    {
-      "run_id": "S1__isic__f25__pnoisy_box__s29",
-      "experiment_id": "S1",
-      "dataset": "isic",
-      "model": "sam_adapted",
-      "label_fraction": 25,
-      "prompt": "noisy_box",
-      "seed": 29,
-      "priority": "MUST",
-      "family_index": 4,
-      "estimated_family_hours": 19,
-      "queue_index": 105
-    },
-    {
-      "run_id": "S1__isic__f25__pnoisy_box__s43",
-      "experiment_id": "S1",
-      "dataset": "isic",
-      "model": "sam_adapted",
-      "label_fraction": 25,
-      "prompt": "noisy_box",
-      "seed": 43,
-      "priority": "MUST",
-      "family_index": 4,
-      "estimated_family_hours": 19,
-      "queue_index": 106
+      "estimated_family_hours": 6,
+      "queue_index": 36
     },
     {
       "run_id": "S1__kvasir__f25__pnoisy_box__s17",
@@ -1388,34 +478,8 @@
       "seed": 17,
       "priority": "MUST",
       "family_index": 4,
-      "estimated_family_hours": 19,
-      "queue_index": 107
-    },
-    {
-      "run_id": "S1__kvasir__f25__pnoisy_box__s29",
-      "experiment_id": "S1",
-      "dataset": "kvasir",
-      "model": "sam_adapted",
-      "label_fraction": 25,
-      "prompt": "noisy_box",
-      "seed": 29,
-      "priority": "MUST",
-      "family_index": 4,
-      "estimated_family_hours": 19,
-      "queue_index": 108
-    },
-    {
-      "run_id": "S1__kvasir__f25__pnoisy_box__s43",
-      "experiment_id": "S1",
-      "dataset": "kvasir",
-      "model": "sam_adapted",
-      "label_fraction": 25,
-      "prompt": "noisy_box",
-      "seed": 43,
-      "priority": "MUST",
-      "family_index": 4,
-      "estimated_family_hours": 19,
-      "queue_index": 109
+      "estimated_family_hours": 6,
+      "queue_index": 37
     },
     {
       "run_id": "US__chest__f50__pnone__s17",
@@ -1427,34 +491,8 @@
       "seed": 17,
       "priority": "MUST",
       "family_index": 1,
-      "estimated_family_hours": 25,
-      "queue_index": 110
-    },
-    {
-      "run_id": "US__chest__f50__pnone__s29",
-      "experiment_id": "US",
-      "dataset": "chest",
-      "model": "unet_scratch",
-      "label_fraction": 50,
-      "prompt": "none",
-      "seed": 29,
-      "priority": "MUST",
-      "family_index": 1,
-      "estimated_family_hours": 25,
-      "queue_index": 111
-    },
-    {
-      "run_id": "US__chest__f50__pnone__s43",
-      "experiment_id": "US",
-      "dataset": "chest",
-      "model": "unet_scratch",
-      "label_fraction": 50,
-      "prompt": "none",
-      "seed": 43,
-      "priority": "MUST",
-      "family_index": 1,
-      "estimated_family_hours": 25,
-      "queue_index": 112
+      "estimated_family_hours": 8,
+      "queue_index": 38
     },
     {
       "run_id": "US__isic__f50__pnone__s17",
@@ -1466,34 +504,8 @@
       "seed": 17,
       "priority": "MUST",
       "family_index": 1,
-      "estimated_family_hours": 25,
-      "queue_index": 113
-    },
-    {
-      "run_id": "US__isic__f50__pnone__s29",
-      "experiment_id": "US",
-      "dataset": "isic",
-      "model": "unet_scratch",
-      "label_fraction": 50,
-      "prompt": "none",
-      "seed": 29,
-      "priority": "MUST",
-      "family_index": 1,
-      "estimated_family_hours": 25,
-      "queue_index": 114
-    },
-    {
-      "run_id": "US__isic__f50__pnone__s43",
-      "experiment_id": "US",
-      "dataset": "isic",
-      "model": "unet_scratch",
-      "label_fraction": 50,
-      "prompt": "none",
-      "seed": 43,
-      "priority": "MUST",
-      "family_index": 1,
-      "estimated_family_hours": 25,
-      "queue_index": 115
+      "estimated_family_hours": 8,
+      "queue_index": 39
     },
     {
       "run_id": "US__kvasir__f50__pnone__s17",
@@ -1505,34 +517,8 @@
       "seed": 17,
       "priority": "MUST",
       "family_index": 1,
-      "estimated_family_hours": 25,
-      "queue_index": 116
-    },
-    {
-      "run_id": "US__kvasir__f50__pnone__s29",
-      "experiment_id": "US",
-      "dataset": "kvasir",
-      "model": "unet_scratch",
-      "label_fraction": 50,
-      "prompt": "none",
-      "seed": 29,
-      "priority": "MUST",
-      "family_index": 1,
-      "estimated_family_hours": 25,
-      "queue_index": 117
-    },
-    {
-      "run_id": "US__kvasir__f50__pnone__s43",
-      "experiment_id": "US",
-      "dataset": "kvasir",
-      "model": "unet_scratch",
-      "label_fraction": 50,
-      "prompt": "none",
-      "seed": 43,
-      "priority": "MUST",
-      "family_index": 1,
-      "estimated_family_hours": 25,
-      "queue_index": 118
+      "estimated_family_hours": 8,
+      "queue_index": 40
     },
     {
       "run_id": "UP__chest__f50__pnone__s17",
@@ -1544,34 +530,8 @@
       "seed": 17,
       "priority": "MUST",
       "family_index": 2,
-      "estimated_family_hours": 30,
-      "queue_index": 119
-    },
-    {
-      "run_id": "UP__chest__f50__pnone__s29",
-      "experiment_id": "UP",
-      "dataset": "chest",
-      "model": "unet_pretrained",
-      "label_fraction": 50,
-      "prompt": "none",
-      "seed": 29,
-      "priority": "MUST",
-      "family_index": 2,
-      "estimated_family_hours": 30,
-      "queue_index": 120
-    },
-    {
-      "run_id": "UP__chest__f50__pnone__s43",
-      "experiment_id": "UP",
-      "dataset": "chest",
-      "model": "unet_pretrained",
-      "label_fraction": 50,
-      "prompt": "none",
-      "seed": 43,
-      "priority": "MUST",
-      "family_index": 2,
-      "estimated_family_hours": 30,
-      "queue_index": 121
+      "estimated_family_hours": 10,
+      "queue_index": 41
     },
     {
       "run_id": "UP__isic__f50__pnone__s17",
@@ -1583,34 +543,8 @@
       "seed": 17,
       "priority": "MUST",
       "family_index": 2,
-      "estimated_family_hours": 30,
-      "queue_index": 122
-    },
-    {
-      "run_id": "UP__isic__f50__pnone__s29",
-      "experiment_id": "UP",
-      "dataset": "isic",
-      "model": "unet_pretrained",
-      "label_fraction": 50,
-      "prompt": "none",
-      "seed": 29,
-      "priority": "MUST",
-      "family_index": 2,
-      "estimated_family_hours": 30,
-      "queue_index": 123
-    },
-    {
-      "run_id": "UP__isic__f50__pnone__s43",
-      "experiment_id": "UP",
-      "dataset": "isic",
-      "model": "unet_pretrained",
-      "label_fraction": 50,
-      "prompt": "none",
-      "seed": 43,
-      "priority": "MUST",
-      "family_index": 2,
-      "estimated_family_hours": 30,
-      "queue_index": 124
+      "estimated_family_hours": 10,
+      "queue_index": 42
     },
     {
       "run_id": "UP__kvasir__f50__pnone__s17",
@@ -1622,34 +556,8 @@
       "seed": 17,
       "priority": "MUST",
       "family_index": 2,
-      "estimated_family_hours": 30,
-      "queue_index": 125
-    },
-    {
-      "run_id": "UP__kvasir__f50__pnone__s29",
-      "experiment_id": "UP",
-      "dataset": "kvasir",
-      "model": "unet_pretrained",
-      "label_fraction": 50,
-      "prompt": "none",
-      "seed": 29,
-      "priority": "MUST",
-      "family_index": 2,
-      "estimated_family_hours": 30,
-      "queue_index": 126
-    },
-    {
-      "run_id": "UP__kvasir__f50__pnone__s43",
-      "experiment_id": "UP",
-      "dataset": "kvasir",
-      "model": "unet_pretrained",
-      "label_fraction": 50,
-      "prompt": "none",
-      "seed": 43,
-      "priority": "MUST",
-      "family_index": 2,
-      "estimated_family_hours": 30,
-      "queue_index": 127
+      "estimated_family_hours": 10,
+      "queue_index": 43
     },
     {
       "run_id": "S1__chest__f50__pnoisy_box__s17",
@@ -1661,34 +569,8 @@
       "seed": 17,
       "priority": "MUST",
       "family_index": 4,
-      "estimated_family_hours": 19,
-      "queue_index": 128
-    },
-    {
-      "run_id": "S1__chest__f50__pnoisy_box__s29",
-      "experiment_id": "S1",
-      "dataset": "chest",
-      "model": "sam_adapted",
-      "label_fraction": 50,
-      "prompt": "noisy_box",
-      "seed": 29,
-      "priority": "MUST",
-      "family_index": 4,
-      "estimated_family_hours": 19,
-      "queue_index": 129
-    },
-    {
-      "run_id": "S1__chest__f50__pnoisy_box__s43",
-      "experiment_id": "S1",
-      "dataset": "chest",
-      "model": "sam_adapted",
-      "label_fraction": 50,
-      "prompt": "noisy_box",
-      "seed": 43,
-      "priority": "MUST",
-      "family_index": 4,
-      "estimated_family_hours": 19,
-      "queue_index": 130
+      "estimated_family_hours": 6,
+      "queue_index": 44
     },
     {
       "run_id": "S1__isic__f50__pnoisy_box__s17",
@@ -1700,34 +582,8 @@
       "seed": 17,
       "priority": "MUST",
       "family_index": 4,
-      "estimated_family_hours": 19,
-      "queue_index": 131
-    },
-    {
-      "run_id": "S1__isic__f50__pnoisy_box__s29",
-      "experiment_id": "S1",
-      "dataset": "isic",
-      "model": "sam_adapted",
-      "label_fraction": 50,
-      "prompt": "noisy_box",
-      "seed": 29,
-      "priority": "MUST",
-      "family_index": 4,
-      "estimated_family_hours": 19,
-      "queue_index": 132
-    },
-    {
-      "run_id": "S1__isic__f50__pnoisy_box__s43",
-      "experiment_id": "S1",
-      "dataset": "isic",
-      "model": "sam_adapted",
-      "label_fraction": 50,
-      "prompt": "noisy_box",
-      "seed": 43,
-      "priority": "MUST",
-      "family_index": 4,
-      "estimated_family_hours": 19,
-      "queue_index": 133
+      "estimated_family_hours": 6,
+      "queue_index": 45
     },
     {
       "run_id": "S1__kvasir__f50__pnoisy_box__s17",
@@ -1739,34 +595,8 @@
       "seed": 17,
       "priority": "MUST",
       "family_index": 4,
-      "estimated_family_hours": 19,
-      "queue_index": 134
-    },
-    {
-      "run_id": "S1__kvasir__f50__pnoisy_box__s29",
-      "experiment_id": "S1",
-      "dataset": "kvasir",
-      "model": "sam_adapted",
-      "label_fraction": 50,
-      "prompt": "noisy_box",
-      "seed": 29,
-      "priority": "MUST",
-      "family_index": 4,
-      "estimated_family_hours": 19,
-      "queue_index": 135
-    },
-    {
-      "run_id": "S1__kvasir__f50__pnoisy_box__s43",
-      "experiment_id": "S1",
-      "dataset": "kvasir",
-      "model": "sam_adapted",
-      "label_fraction": 50,
-      "prompt": "noisy_box",
-      "seed": 43,
-      "priority": "MUST",
-      "family_index": 4,
-      "estimated_family_hours": 19,
-      "queue_index": 136
+      "estimated_family_hours": 6,
+      "queue_index": 46
     },
     {
       "run_id": "S2__kvasir__f100__pbox__s17",
@@ -1778,34 +608,8 @@
       "seed": 17,
       "priority": "SHOULD",
       "family_index": 5,
-      "estimated_family_hours": 6,
-      "queue_index": 137
-    },
-    {
-      "run_id": "S2__kvasir__f100__pbox__s29",
-      "experiment_id": "S2",
-      "dataset": "kvasir",
-      "model": "sam_adapted",
-      "label_fraction": 100,
-      "prompt": "box",
-      "seed": 29,
-      "priority": "SHOULD",
-      "family_index": 5,
-      "estimated_family_hours": 6,
-      "queue_index": 138
-    },
-    {
-      "run_id": "S2__kvasir__f100__pbox__s43",
-      "experiment_id": "S2",
-      "dataset": "kvasir",
-      "model": "sam_adapted",
-      "label_fraction": 100,
-      "prompt": "box",
-      "seed": 43,
-      "priority": "SHOULD",
-      "family_index": 5,
-      "estimated_family_hours": 6,
-      "queue_index": 139
+      "estimated_family_hours": 2,
+      "queue_index": 47
     },
     {
       "run_id": "S2__kvasir__f100__ppoint__s17",
@@ -1817,34 +621,8 @@
       "seed": 17,
       "priority": "SHOULD",
       "family_index": 5,
-      "estimated_family_hours": 6,
-      "queue_index": 140
-    },
-    {
-      "run_id": "S2__kvasir__f100__ppoint__s29",
-      "experiment_id": "S2",
-      "dataset": "kvasir",
-      "model": "sam_adapted",
-      "label_fraction": 100,
-      "prompt": "point",
-      "seed": 29,
-      "priority": "SHOULD",
-      "family_index": 5,
-      "estimated_family_hours": 6,
-      "queue_index": 141
-    },
-    {
-      "run_id": "S2__kvasir__f100__ppoint__s43",
-      "experiment_id": "S2",
-      "dataset": "kvasir",
-      "model": "sam_adapted",
-      "label_fraction": 100,
-      "prompt": "point",
-      "seed": 43,
-      "priority": "SHOULD",
-      "family_index": 5,
-      "estimated_family_hours": 6,
-      "queue_index": 142
+      "estimated_family_hours": 2,
+      "queue_index": 48
     },
     {
       "run_id": "S2__isic__f100__pbox__s17",
@@ -1856,34 +634,8 @@
       "seed": 17,
       "priority": "SHOULD",
       "family_index": 5,
-      "estimated_family_hours": 6,
-      "queue_index": 143
-    },
-    {
-      "run_id": "S2__isic__f100__pbox__s29",
-      "experiment_id": "S2",
-      "dataset": "isic",
-      "model": "sam_adapted",
-      "label_fraction": 100,
-      "prompt": "box",
-      "seed": 29,
-      "priority": "SHOULD",
-      "family_index": 5,
-      "estimated_family_hours": 6,
-      "queue_index": 144
-    },
-    {
-      "run_id": "S2__isic__f100__pbox__s43",
-      "experiment_id": "S2",
-      "dataset": "isic",
-      "model": "sam_adapted",
-      "label_fraction": 100,
-      "prompt": "box",
-      "seed": 43,
-      "priority": "SHOULD",
-      "family_index": 5,
-      "estimated_family_hours": 6,
-      "queue_index": 145
+      "estimated_family_hours": 2,
+      "queue_index": 49
     },
     {
       "run_id": "S2__isic__f100__ppoint__s17",
@@ -1895,34 +647,8 @@
       "seed": 17,
       "priority": "SHOULD",
       "family_index": 5,
-      "estimated_family_hours": 6,
-      "queue_index": 146
-    },
-    {
-      "run_id": "S2__isic__f100__ppoint__s29",
-      "experiment_id": "S2",
-      "dataset": "isic",
-      "model": "sam_adapted",
-      "label_fraction": 100,
-      "prompt": "point",
-      "seed": 29,
-      "priority": "SHOULD",
-      "family_index": 5,
-      "estimated_family_hours": 6,
-      "queue_index": 147
-    },
-    {
-      "run_id": "S2__isic__f100__ppoint__s43",
-      "experiment_id": "S2",
-      "dataset": "isic",
-      "model": "sam_adapted",
-      "label_fraction": 100,
-      "prompt": "point",
-      "seed": 43,
-      "priority": "SHOULD",
-      "family_index": 5,
-      "estimated_family_hours": 6,
-      "queue_index": 148
+      "estimated_family_hours": 2,
+      "queue_index": 50
     },
     {
       "run_id": "S2__chest__f100__pbox__s17",
@@ -1934,34 +660,8 @@
       "seed": 17,
       "priority": "SHOULD",
       "family_index": 5,
-      "estimated_family_hours": 6,
-      "queue_index": 149
-    },
-    {
-      "run_id": "S2__chest__f100__pbox__s29",
-      "experiment_id": "S2",
-      "dataset": "chest",
-      "model": "sam_adapted",
-      "label_fraction": 100,
-      "prompt": "box",
-      "seed": 29,
-      "priority": "SHOULD",
-      "family_index": 5,
-      "estimated_family_hours": 6,
-      "queue_index": 150
-    },
-    {
-      "run_id": "S2__chest__f100__pbox__s43",
-      "experiment_id": "S2",
-      "dataset": "chest",
-      "model": "sam_adapted",
-      "label_fraction": 100,
-      "prompt": "box",
-      "seed": 43,
-      "priority": "SHOULD",
-      "family_index": 5,
-      "estimated_family_hours": 6,
-      "queue_index": 151
+      "estimated_family_hours": 2,
+      "queue_index": 51
     },
     {
       "run_id": "S2__chest__f100__ppoint__s17",
@@ -1973,34 +673,8 @@
       "seed": 17,
       "priority": "SHOULD",
       "family_index": 5,
-      "estimated_family_hours": 6,
-      "queue_index": 152
-    },
-    {
-      "run_id": "S2__chest__f100__ppoint__s29",
-      "experiment_id": "S2",
-      "dataset": "chest",
-      "model": "sam_adapted",
-      "label_fraction": 100,
-      "prompt": "point",
-      "seed": 29,
-      "priority": "SHOULD",
-      "family_index": 5,
-      "estimated_family_hours": 6,
-      "queue_index": 153
-    },
-    {
-      "run_id": "S2__chest__f100__ppoint__s43",
-      "experiment_id": "S2",
-      "dataset": "chest",
-      "model": "sam_adapted",
-      "label_fraction": 100,
-      "prompt": "point",
-      "seed": 43,
-      "priority": "SHOULD",
-      "family_index": 5,
-      "estimated_family_hours": 6,
-      "queue_index": 154
+      "estimated_family_hours": 2,
+      "queue_index": 52
     },
     {
       "run_id": "X1__chest__f100__pnone__s17",
@@ -2012,34 +686,8 @@
       "seed": 17,
       "priority": "SHOULD",
       "family_index": 6,
-      "estimated_family_hours": 8,
-      "queue_index": 155
-    },
-    {
-      "run_id": "X1__chest__f100__pnone__s29",
-      "experiment_id": "X1",
-      "dataset": "chest",
-      "model": "cross_site",
-      "label_fraction": 100,
-      "prompt": "none",
-      "seed": 29,
-      "priority": "SHOULD",
-      "family_index": 6,
-      "estimated_family_hours": 8,
-      "queue_index": 156
-    },
-    {
-      "run_id": "X1__chest__f100__pnone__s43",
-      "experiment_id": "X1",
-      "dataset": "chest",
-      "model": "cross_site",
-      "label_fraction": 100,
-      "prompt": "none",
-      "seed": 43,
-      "priority": "SHOULD",
-      "family_index": 6,
-      "estimated_family_hours": 8,
-      "queue_index": 157
+      "estimated_family_hours": 3,
+      "queue_index": 53
     },
     {
       "run_id": "X1__chest__f100__pnoisy_box__s17",
@@ -2051,34 +699,8 @@
       "seed": 17,
       "priority": "SHOULD",
       "family_index": 6,
-      "estimated_family_hours": 8,
-      "queue_index": 158
-    },
-    {
-      "run_id": "X1__chest__f100__pnoisy_box__s29",
-      "experiment_id": "X1",
-      "dataset": "chest",
-      "model": "cross_site",
-      "label_fraction": 100,
-      "prompt": "noisy_box",
-      "seed": 29,
-      "priority": "SHOULD",
-      "family_index": 6,
-      "estimated_family_hours": 8,
-      "queue_index": 159
-    },
-    {
-      "run_id": "X1__chest__f100__pnoisy_box__s43",
-      "experiment_id": "X1",
-      "dataset": "chest",
-      "model": "cross_site",
-      "label_fraction": 100,
-      "prompt": "noisy_box",
-      "seed": 43,
-      "priority": "SHOULD",
-      "family_index": 6,
-      "estimated_family_hours": 8,
-      "queue_index": 160
+      "estimated_family_hours": 3,
+      "queue_index": 54
     },
     {
       "run_id": "PN__kvasir__f0__pjitter_0__s17",
@@ -2090,34 +712,8 @@
       "seed": 17,
       "priority": "SHOULD",
       "family_index": 7,
-      "estimated_family_hours": 4,
-      "queue_index": 161
-    },
-    {
-      "run_id": "PN__kvasir__f0__pjitter_0__s29",
-      "experiment_id": "PN",
-      "dataset": "kvasir",
-      "model": "sam_noise",
-      "label_fraction": 0,
-      "prompt": "jitter_0",
-      "seed": 29,
-      "priority": "SHOULD",
-      "family_index": 7,
-      "estimated_family_hours": 4,
-      "queue_index": 162
-    },
-    {
-      "run_id": "PN__kvasir__f0__pjitter_0__s43",
-      "experiment_id": "PN",
-      "dataset": "kvasir",
-      "model": "sam_noise",
-      "label_fraction": 0,
-      "prompt": "jitter_0",
-      "seed": 43,
-      "priority": "SHOULD",
-      "family_index": 7,
-      "estimated_family_hours": 4,
-      "queue_index": 163
+      "estimated_family_hours": 1,
+      "queue_index": 55
     },
     {
       "run_id": "PN__kvasir__f0__pjitter_5__s17",
@@ -2129,34 +725,8 @@
       "seed": 17,
       "priority": "SHOULD",
       "family_index": 7,
-      "estimated_family_hours": 4,
-      "queue_index": 164
-    },
-    {
-      "run_id": "PN__kvasir__f0__pjitter_5__s29",
-      "experiment_id": "PN",
-      "dataset": "kvasir",
-      "model": "sam_noise",
-      "label_fraction": 0,
-      "prompt": "jitter_5",
-      "seed": 29,
-      "priority": "SHOULD",
-      "family_index": 7,
-      "estimated_family_hours": 4,
-      "queue_index": 165
-    },
-    {
-      "run_id": "PN__kvasir__f0__pjitter_5__s43",
-      "experiment_id": "PN",
-      "dataset": "kvasir",
-      "model": "sam_noise",
-      "label_fraction": 0,
-      "prompt": "jitter_5",
-      "seed": 43,
-      "priority": "SHOULD",
-      "family_index": 7,
-      "estimated_family_hours": 4,
-      "queue_index": 166
+      "estimated_family_hours": 1,
+      "queue_index": 56
     },
     {
       "run_id": "PN__kvasir__f0__pjitter_10__s17",
@@ -2168,34 +738,8 @@
       "seed": 17,
       "priority": "SHOULD",
       "family_index": 7,
-      "estimated_family_hours": 4,
-      "queue_index": 167
-    },
-    {
-      "run_id": "PN__kvasir__f0__pjitter_10__s29",
-      "experiment_id": "PN",
-      "dataset": "kvasir",
-      "model": "sam_noise",
-      "label_fraction": 0,
-      "prompt": "jitter_10",
-      "seed": 29,
-      "priority": "SHOULD",
-      "family_index": 7,
-      "estimated_family_hours": 4,
-      "queue_index": 168
-    },
-    {
-      "run_id": "PN__kvasir__f0__pjitter_10__s43",
-      "experiment_id": "PN",
-      "dataset": "kvasir",
-      "model": "sam_noise",
-      "label_fraction": 0,
-      "prompt": "jitter_10",
-      "seed": 43,
-      "priority": "SHOULD",
-      "family_index": 7,
-      "estimated_family_hours": 4,
-      "queue_index": 169
+      "estimated_family_hours": 1,
+      "queue_index": 57
     },
     {
       "run_id": "PN__kvasir__f0__pjitter_20__s17",
@@ -2207,34 +751,8 @@
       "seed": 17,
       "priority": "SHOULD",
       "family_index": 7,
-      "estimated_family_hours": 4,
-      "queue_index": 170
-    },
-    {
-      "run_id": "PN__kvasir__f0__pjitter_20__s29",
-      "experiment_id": "PN",
-      "dataset": "kvasir",
-      "model": "sam_noise",
-      "label_fraction": 0,
-      "prompt": "jitter_20",
-      "seed": 29,
-      "priority": "SHOULD",
-      "family_index": 7,
-      "estimated_family_hours": 4,
-      "queue_index": 171
-    },
-    {
-      "run_id": "PN__kvasir__f0__pjitter_20__s43",
-      "experiment_id": "PN",
-      "dataset": "kvasir",
-      "model": "sam_noise",
-      "label_fraction": 0,
-      "prompt": "jitter_20",
-      "seed": 43,
-      "priority": "SHOULD",
-      "family_index": 7,
-      "estimated_family_hours": 4,
-      "queue_index": 172
+      "estimated_family_hours": 1,
+      "queue_index": 58
     },
     {
       "run_id": "PN__isic__f0__pjitter_0__s17",
@@ -2246,34 +764,8 @@
       "seed": 17,
       "priority": "SHOULD",
       "family_index": 7,
-      "estimated_family_hours": 4,
-      "queue_index": 173
-    },
-    {
-      "run_id": "PN__isic__f0__pjitter_0__s29",
-      "experiment_id": "PN",
-      "dataset": "isic",
-      "model": "sam_noise",
-      "label_fraction": 0,
-      "prompt": "jitter_0",
-      "seed": 29,
-      "priority": "SHOULD",
-      "family_index": 7,
-      "estimated_family_hours": 4,
-      "queue_index": 174
-    },
-    {
-      "run_id": "PN__isic__f0__pjitter_0__s43",
-      "experiment_id": "PN",
-      "dataset": "isic",
-      "model": "sam_noise",
-      "label_fraction": 0,
-      "prompt": "jitter_0",
-      "seed": 43,
-      "priority": "SHOULD",
-      "family_index": 7,
-      "estimated_family_hours": 4,
-      "queue_index": 175
+      "estimated_family_hours": 1,
+      "queue_index": 59
     },
     {
       "run_id": "PN__isic__f0__pjitter_5__s17",
@@ -2285,34 +777,8 @@
       "seed": 17,
       "priority": "SHOULD",
       "family_index": 7,
-      "estimated_family_hours": 4,
-      "queue_index": 176
-    },
-    {
-      "run_id": "PN__isic__f0__pjitter_5__s29",
-      "experiment_id": "PN",
-      "dataset": "isic",
-      "model": "sam_noise",
-      "label_fraction": 0,
-      "prompt": "jitter_5",
-      "seed": 29,
-      "priority": "SHOULD",
-      "family_index": 7,
-      "estimated_family_hours": 4,
-      "queue_index": 177
-    },
-    {
-      "run_id": "PN__isic__f0__pjitter_5__s43",
-      "experiment_id": "PN",
-      "dataset": "isic",
-      "model": "sam_noise",
-      "label_fraction": 0,
-      "prompt": "jitter_5",
-      "seed": 43,
-      "priority": "SHOULD",
-      "family_index": 7,
-      "estimated_family_hours": 4,
-      "queue_index": 178
+      "estimated_family_hours": 1,
+      "queue_index": 60
     },
     {
       "run_id": "PN__isic__f0__pjitter_10__s17",
@@ -2324,34 +790,8 @@
       "seed": 17,
       "priority": "SHOULD",
       "family_index": 7,
-      "estimated_family_hours": 4,
-      "queue_index": 179
-    },
-    {
-      "run_id": "PN__isic__f0__pjitter_10__s29",
-      "experiment_id": "PN",
-      "dataset": "isic",
-      "model": "sam_noise",
-      "label_fraction": 0,
-      "prompt": "jitter_10",
-      "seed": 29,
-      "priority": "SHOULD",
-      "family_index": 7,
-      "estimated_family_hours": 4,
-      "queue_index": 180
-    },
-    {
-      "run_id": "PN__isic__f0__pjitter_10__s43",
-      "experiment_id": "PN",
-      "dataset": "isic",
-      "model": "sam_noise",
-      "label_fraction": 0,
-      "prompt": "jitter_10",
-      "seed": 43,
-      "priority": "SHOULD",
-      "family_index": 7,
-      "estimated_family_hours": 4,
-      "queue_index": 181
+      "estimated_family_hours": 1,
+      "queue_index": 61
     },
     {
       "run_id": "PN__isic__f0__pjitter_20__s17",
@@ -2363,34 +803,8 @@
       "seed": 17,
       "priority": "SHOULD",
       "family_index": 7,
-      "estimated_family_hours": 4,
-      "queue_index": 182
-    },
-    {
-      "run_id": "PN__isic__f0__pjitter_20__s29",
-      "experiment_id": "PN",
-      "dataset": "isic",
-      "model": "sam_noise",
-      "label_fraction": 0,
-      "prompt": "jitter_20",
-      "seed": 29,
-      "priority": "SHOULD",
-      "family_index": 7,
-      "estimated_family_hours": 4,
-      "queue_index": 183
-    },
-    {
-      "run_id": "PN__isic__f0__pjitter_20__s43",
-      "experiment_id": "PN",
-      "dataset": "isic",
-      "model": "sam_noise",
-      "label_fraction": 0,
-      "prompt": "jitter_20",
-      "seed": 43,
-      "priority": "SHOULD",
-      "family_index": 7,
-      "estimated_family_hours": 4,
-      "queue_index": 184
+      "estimated_family_hours": 1,
+      "queue_index": 62
     },
     {
       "run_id": "PN__chest__f0__pjitter_0__s17",
@@ -2402,34 +816,8 @@
       "seed": 17,
       "priority": "SHOULD",
       "family_index": 7,
-      "estimated_family_hours": 4,
-      "queue_index": 185
-    },
-    {
-      "run_id": "PN__chest__f0__pjitter_0__s29",
-      "experiment_id": "PN",
-      "dataset": "chest",
-      "model": "sam_noise",
-      "label_fraction": 0,
-      "prompt": "jitter_0",
-      "seed": 29,
-      "priority": "SHOULD",
-      "family_index": 7,
-      "estimated_family_hours": 4,
-      "queue_index": 186
-    },
-    {
-      "run_id": "PN__chest__f0__pjitter_0__s43",
-      "experiment_id": "PN",
-      "dataset": "chest",
-      "model": "sam_noise",
-      "label_fraction": 0,
-      "prompt": "jitter_0",
-      "seed": 43,
-      "priority": "SHOULD",
-      "family_index": 7,
-      "estimated_family_hours": 4,
-      "queue_index": 187
+      "estimated_family_hours": 1,
+      "queue_index": 63
     },
     {
       "run_id": "PN__chest__f0__pjitter_5__s17",
@@ -2441,34 +829,8 @@
       "seed": 17,
       "priority": "SHOULD",
       "family_index": 7,
-      "estimated_family_hours": 4,
-      "queue_index": 188
-    },
-    {
-      "run_id": "PN__chest__f0__pjitter_5__s29",
-      "experiment_id": "PN",
-      "dataset": "chest",
-      "model": "sam_noise",
-      "label_fraction": 0,
-      "prompt": "jitter_5",
-      "seed": 29,
-      "priority": "SHOULD",
-      "family_index": 7,
-      "estimated_family_hours": 4,
-      "queue_index": 189
-    },
-    {
-      "run_id": "PN__chest__f0__pjitter_5__s43",
-      "experiment_id": "PN",
-      "dataset": "chest",
-      "model": "sam_noise",
-      "label_fraction": 0,
-      "prompt": "jitter_5",
-      "seed": 43,
-      "priority": "SHOULD",
-      "family_index": 7,
-      "estimated_family_hours": 4,
-      "queue_index": 190
+      "estimated_family_hours": 1,
+      "queue_index": 64
     },
     {
       "run_id": "PN__chest__f0__pjitter_10__s17",
@@ -2480,34 +842,8 @@
       "seed": 17,
       "priority": "SHOULD",
       "family_index": 7,
-      "estimated_family_hours": 4,
-      "queue_index": 191
-    },
-    {
-      "run_id": "PN__chest__f0__pjitter_10__s29",
-      "experiment_id": "PN",
-      "dataset": "chest",
-      "model": "sam_noise",
-      "label_fraction": 0,
-      "prompt": "jitter_10",
-      "seed": 29,
-      "priority": "SHOULD",
-      "family_index": 7,
-      "estimated_family_hours": 4,
-      "queue_index": 192
-    },
-    {
-      "run_id": "PN__chest__f0__pjitter_10__s43",
-      "experiment_id": "PN",
-      "dataset": "chest",
-      "model": "sam_noise",
-      "label_fraction": 0,
-      "prompt": "jitter_10",
-      "seed": 43,
-      "priority": "SHOULD",
-      "family_index": 7,
-      "estimated_family_hours": 4,
-      "queue_index": 193
+      "estimated_family_hours": 1,
+      "queue_index": 65
     },
     {
       "run_id": "PN__chest__f0__pjitter_20__s17",
@@ -2519,34 +855,8 @@
       "seed": 17,
       "priority": "SHOULD",
       "family_index": 7,
-      "estimated_family_hours": 4,
-      "queue_index": 194
-    },
-    {
-      "run_id": "PN__chest__f0__pjitter_20__s29",
-      "experiment_id": "PN",
-      "dataset": "chest",
-      "model": "sam_noise",
-      "label_fraction": 0,
-      "prompt": "jitter_20",
-      "seed": 29,
-      "priority": "SHOULD",
-      "family_index": 7,
-      "estimated_family_hours": 4,
-      "queue_index": 195
-    },
-    {
-      "run_id": "PN__chest__f0__pjitter_20__s43",
-      "experiment_id": "PN",
-      "dataset": "chest",
-      "model": "sam_noise",
-      "label_fraction": 0,
-      "prompt": "jitter_20",
-      "seed": 43,
-      "priority": "SHOULD",
-      "family_index": 7,
-      "estimated_family_hours": 4,
-      "queue_index": 196
+      "estimated_family_hours": 1,
+      "queue_index": 66
     },
     {
       "run_id": "EF__all__f0__pnone__s0",
@@ -2559,7 +869,7 @@
       "priority": "SHOULD",
       "family_index": 8,
       "estimated_family_hours": 0,
-      "queue_index": 197
+      "queue_index": 67
     },
     {
       "run_id": "FA__all__f0__pnone__s0",
@@ -2572,7 +882,7 @@
       "priority": "SHOULD",
       "family_index": 9,
       "estimated_family_hours": 0,
-      "queue_index": 198
+      "queue_index": 68
     },
     {
       "run_id": "QF__all__f0__pnone__s0",
@@ -2585,7 +895,7 @@
       "priority": "SHOULD",
       "family_index": 10,
       "estimated_family_hours": 0,
-      "queue_index": 199
+      "queue_index": 69
     },
     {
       "run_id": "B5__kvasir__f5__pnone__s17",
@@ -2597,34 +907,8 @@
       "seed": 17,
       "priority": "NICE",
       "family_index": 11,
-      "estimated_family_hours": 12,
-      "queue_index": 200
-    },
-    {
-      "run_id": "B5__kvasir__f5__pnone__s29",
-      "experiment_id": "B5",
-      "dataset": "kvasir",
-      "model": "unet_scratch",
-      "label_fraction": 5,
-      "prompt": "none",
-      "seed": 29,
-      "priority": "NICE",
-      "family_index": 11,
-      "estimated_family_hours": 12,
-      "queue_index": 201
-    },
-    {
-      "run_id": "B5__kvasir__f5__pnone__s43",
-      "experiment_id": "B5",
-      "dataset": "kvasir",
-      "model": "unet_scratch",
-      "label_fraction": 5,
-      "prompt": "none",
-      "seed": 43,
-      "priority": "NICE",
-      "family_index": 11,
-      "estimated_family_hours": 12,
-      "queue_index": 202
+      "estimated_family_hours": 4,
+      "queue_index": 70
     },
     {
       "run_id": "B5__kvasir__f5__pnone__s17",
@@ -2636,34 +920,8 @@
       "seed": 17,
       "priority": "NICE",
       "family_index": 11,
-      "estimated_family_hours": 12,
-      "queue_index": 203
-    },
-    {
-      "run_id": "B5__kvasir__f5__pnone__s29",
-      "experiment_id": "B5",
-      "dataset": "kvasir",
-      "model": "unet_pretrained",
-      "label_fraction": 5,
-      "prompt": "none",
-      "seed": 29,
-      "priority": "NICE",
-      "family_index": 11,
-      "estimated_family_hours": 12,
-      "queue_index": 204
-    },
-    {
-      "run_id": "B5__kvasir__f5__pnone__s43",
-      "experiment_id": "B5",
-      "dataset": "kvasir",
-      "model": "unet_pretrained",
-      "label_fraction": 5,
-      "prompt": "none",
-      "seed": 43,
-      "priority": "NICE",
-      "family_index": 11,
-      "estimated_family_hours": 12,
-      "queue_index": 205
+      "estimated_family_hours": 4,
+      "queue_index": 71
     },
     {
       "run_id": "B5__kvasir__f5__pnoisy_box__s17",
@@ -2675,34 +933,8 @@
       "seed": 17,
       "priority": "NICE",
       "family_index": 11,
-      "estimated_family_hours": 12,
-      "queue_index": 206
-    },
-    {
-      "run_id": "B5__kvasir__f5__pnoisy_box__s29",
-      "experiment_id": "B5",
-      "dataset": "kvasir",
-      "model": "sam_adapted",
-      "label_fraction": 5,
-      "prompt": "noisy_box",
-      "seed": 29,
-      "priority": "NICE",
-      "family_index": 11,
-      "estimated_family_hours": 12,
-      "queue_index": 207
-    },
-    {
-      "run_id": "B5__kvasir__f5__pnoisy_box__s43",
-      "experiment_id": "B5",
-      "dataset": "kvasir",
-      "model": "sam_adapted",
-      "label_fraction": 5,
-      "prompt": "noisy_box",
-      "seed": 43,
-      "priority": "NICE",
-      "family_index": 11,
-      "estimated_family_hours": 12,
-      "queue_index": 208
+      "estimated_family_hours": 4,
+      "queue_index": 72
     },
     {
       "run_id": "B5__isic__f5__pnone__s17",
@@ -2714,34 +946,8 @@
       "seed": 17,
       "priority": "NICE",
       "family_index": 11,
-      "estimated_family_hours": 12,
-      "queue_index": 209
-    },
-    {
-      "run_id": "B5__isic__f5__pnone__s29",
-      "experiment_id": "B5",
-      "dataset": "isic",
-      "model": "unet_scratch",
-      "label_fraction": 5,
-      "prompt": "none",
-      "seed": 29,
-      "priority": "NICE",
-      "family_index": 11,
-      "estimated_family_hours": 12,
-      "queue_index": 210
-    },
-    {
-      "run_id": "B5__isic__f5__pnone__s43",
-      "experiment_id": "B5",
-      "dataset": "isic",
-      "model": "unet_scratch",
-      "label_fraction": 5,
-      "prompt": "none",
-      "seed": 43,
-      "priority": "NICE",
-      "family_index": 11,
-      "estimated_family_hours": 12,
-      "queue_index": 211
+      "estimated_family_hours": 4,
+      "queue_index": 73
     },
     {
       "run_id": "B5__isic__f5__pnone__s17",
@@ -2753,34 +959,8 @@
       "seed": 17,
       "priority": "NICE",
       "family_index": 11,
-      "estimated_family_hours": 12,
-      "queue_index": 212
-    },
-    {
-      "run_id": "B5__isic__f5__pnone__s29",
-      "experiment_id": "B5",
-      "dataset": "isic",
-      "model": "unet_pretrained",
-      "label_fraction": 5,
-      "prompt": "none",
-      "seed": 29,
-      "priority": "NICE",
-      "family_index": 11,
-      "estimated_family_hours": 12,
-      "queue_index": 213
-    },
-    {
-      "run_id": "B5__isic__f5__pnone__s43",
-      "experiment_id": "B5",
-      "dataset": "isic",
-      "model": "unet_pretrained",
-      "label_fraction": 5,
-      "prompt": "none",
-      "seed": 43,
-      "priority": "NICE",
-      "family_index": 11,
-      "estimated_family_hours": 12,
-      "queue_index": 214
+      "estimated_family_hours": 4,
+      "queue_index": 74
     },
     {
       "run_id": "B5__isic__f5__pnoisy_box__s17",
@@ -2792,34 +972,8 @@
       "seed": 17,
       "priority": "NICE",
       "family_index": 11,
-      "estimated_family_hours": 12,
-      "queue_index": 215
-    },
-    {
-      "run_id": "B5__isic__f5__pnoisy_box__s29",
-      "experiment_id": "B5",
-      "dataset": "isic",
-      "model": "sam_adapted",
-      "label_fraction": 5,
-      "prompt": "noisy_box",
-      "seed": 29,
-      "priority": "NICE",
-      "family_index": 11,
-      "estimated_family_hours": 12,
-      "queue_index": 216
-    },
-    {
-      "run_id": "B5__isic__f5__pnoisy_box__s43",
-      "experiment_id": "B5",
-      "dataset": "isic",
-      "model": "sam_adapted",
-      "label_fraction": 5,
-      "prompt": "noisy_box",
-      "seed": 43,
-      "priority": "NICE",
-      "family_index": 11,
-      "estimated_family_hours": 12,
-      "queue_index": 217
+      "estimated_family_hours": 4,
+      "queue_index": 75
     },
     {
       "run_id": "B5__chest__f5__pnone__s17",
@@ -2831,34 +985,8 @@
       "seed": 17,
       "priority": "NICE",
       "family_index": 11,
-      "estimated_family_hours": 12,
-      "queue_index": 218
-    },
-    {
-      "run_id": "B5__chest__f5__pnone__s29",
-      "experiment_id": "B5",
-      "dataset": "chest",
-      "model": "unet_scratch",
-      "label_fraction": 5,
-      "prompt": "none",
-      "seed": 29,
-      "priority": "NICE",
-      "family_index": 11,
-      "estimated_family_hours": 12,
-      "queue_index": 219
-    },
-    {
-      "run_id": "B5__chest__f5__pnone__s43",
-      "experiment_id": "B5",
-      "dataset": "chest",
-      "model": "unet_scratch",
-      "label_fraction": 5,
-      "prompt": "none",
-      "seed": 43,
-      "priority": "NICE",
-      "family_index": 11,
-      "estimated_family_hours": 12,
-      "queue_index": 220
+      "estimated_family_hours": 4,
+      "queue_index": 76
     },
     {
       "run_id": "B5__chest__f5__pnone__s17",
@@ -2870,34 +998,8 @@
       "seed": 17,
       "priority": "NICE",
       "family_index": 11,
-      "estimated_family_hours": 12,
-      "queue_index": 221
-    },
-    {
-      "run_id": "B5__chest__f5__pnone__s29",
-      "experiment_id": "B5",
-      "dataset": "chest",
-      "model": "unet_pretrained",
-      "label_fraction": 5,
-      "prompt": "none",
-      "seed": 29,
-      "priority": "NICE",
-      "family_index": 11,
-      "estimated_family_hours": 12,
-      "queue_index": 222
-    },
-    {
-      "run_id": "B5__chest__f5__pnone__s43",
-      "experiment_id": "B5",
-      "dataset": "chest",
-      "model": "unet_pretrained",
-      "label_fraction": 5,
-      "prompt": "none",
-      "seed": 43,
-      "priority": "NICE",
-      "family_index": 11,
-      "estimated_family_hours": 12,
-      "queue_index": 223
+      "estimated_family_hours": 4,
+      "queue_index": 77
     },
     {
       "run_id": "B5__chest__f5__pnoisy_box__s17",
@@ -2909,34 +1011,8 @@
       "seed": 17,
       "priority": "NICE",
       "family_index": 11,
-      "estimated_family_hours": 12,
-      "queue_index": 224
-    },
-    {
-      "run_id": "B5__chest__f5__pnoisy_box__s29",
-      "experiment_id": "B5",
-      "dataset": "chest",
-      "model": "sam_adapted",
-      "label_fraction": 5,
-      "prompt": "noisy_box",
-      "seed": 29,
-      "priority": "NICE",
-      "family_index": 11,
-      "estimated_family_hours": 12,
-      "queue_index": 225
-    },
-    {
-      "run_id": "B5__chest__f5__pnoisy_box__s43",
-      "experiment_id": "B5",
-      "dataset": "chest",
-      "model": "sam_adapted",
-      "label_fraction": 5,
-      "prompt": "noisy_box",
-      "seed": 43,
-      "priority": "NICE",
-      "family_index": 11,
-      "estimated_family_hours": 12,
-      "queue_index": 226
+      "estimated_family_hours": 4,
+      "queue_index": 78
     }
   ]
 }
