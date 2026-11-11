@@ -56,6 +56,27 @@ def _save_pair(dataset: str, image_id: str, image: Image.Image, mask: Image.Imag
     }
 
 
+def _row_from_paths(dataset: str, image_id: str, image_path: Path, mask_path: Path, site: str, split_hint: str | None) -> dict:
+    with Image.open(image_path) as image:
+        height, width = image.height, image.width
+    with Image.open(mask_path) as mask:
+        mask_fraction = float((np.asarray(mask.convert("L")) > 0).mean())
+    return {
+        "dataset": dataset,
+        "image_id": re.sub(r"[^A-Za-z0-9_.-]", "_", image_id),
+        "group_id": re.sub(r"[^A-Za-z0-9_.-]", "_", image_id),
+        "site": site,
+        "split_hint": split_hint or "",
+        "image_path": str(image_path),
+        "mask_path": str(mask_path),
+        "sha1": sha1_file(image_path),
+        "phash": phash_file(image_path),
+        "height": str(height),
+        "width": str(width),
+        "mask_fraction": str(mask_fraction),
+    }
+
+
 def extract_kvasir() -> list[dict]:
     import pandas as pd
 
@@ -111,7 +132,7 @@ def extract_isic() -> list[dict]:
             continue
         lower = str(image).lower()
         hint = "test" if "test" in lower else "validation" if "valid" in lower else "train"
-        rows.append(_save_pair("isic", image.stem, Image.open(image), Image.open(mask), "isic", hint))
+        rows.append(_row_from_paths("isic", image.stem, image, mask, "isic", hint))
     if not rows:
         raise RuntimeError(f"No ISIC image-mask pairs found under {root}")
     return rows
@@ -137,7 +158,7 @@ def extract_cxr() -> list[dict]:
         if image is None:
             continue
         site = "montgomery" if "mcu" in base.lower() or "montgomery" in str(image).lower() else "shenzhen"
-        rows.append(_save_pair("chest", base, Image.open(image), Image.open(mask), site, ""))
+        rows.append(_row_from_paths("chest", base, image, mask, site, ""))
     if not rows:
         raise RuntimeError(f"No chest image-mask pairs found under {root}")
     return rows
