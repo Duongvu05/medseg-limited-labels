@@ -34,7 +34,7 @@ The queue waits when free memory is below the next run estimate.
 
 Each training process uses 8 DataLoader workers.
 
-The current snapshot has 1 completed run, 5 active runs, and 72 pending runs.
+The current snapshot has 2 completed runs, 4 active runs, and 72 pending runs.
 
 The queue log is `/home/data/medseg_runs/queue.log`.
 
