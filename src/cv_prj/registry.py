@@ -6,7 +6,7 @@ from pathlib import Path
 
 import yaml
 
-from .common import REPO_ROOT, atomic_json
+REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 PRIORITY_ORDER = {"MUST": 0, "SHOULD": 1, "NICE": 2}
@@ -73,7 +73,7 @@ def generate(docs: str | Path = REPO_ROOT / "docs/experiment_list.md", output: s
     target = Path(output)
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(yaml.safe_dump({"runs": registry}, sort_keys=False))
-    atomic_json(target.with_suffix(".json"), {"runs": registry})
+    target.with_suffix(".json").write_text(__import__("json").dumps({"runs": registry}, indent=2))
     return registry
 
 

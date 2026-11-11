@@ -8,8 +8,6 @@ data/
 runs/
 checkpoints/
 manifests/
-configs/registry.yaml
-configs/registry.json
 *.aux
 *.log
 *.out
