@@ -14,6 +14,10 @@ from .registry import load_registry
 
 HEADROOM_MB = int(os.environ.get("MEDSEG_GPU_HEADROOM_MB", "4096"))
 DEFAULT_ESTIMATES_MB = {
+    "audit": 0,
+    "efficiency": 0,
+    "failure_analysis": 0,
+    "qualitative": 0,
     "unet_scratch": 6500,
     "unet_pretrained": 6500,
     "sam_adapted": 5000,
@@ -37,14 +41,26 @@ def _status_path(cfg: dict) -> Path:
     return RUN_ROOT / "status" / f"{cfg['run_id']}.json"
 
 
-def _write_pending(cfg: dict) -> None:
+def _live_run_ids(registry: list[dict]) -> set[str]:
+    try:
+        result = subprocess.run(["ps", "-eo", "args="], check=True, capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        return set()
+    return {
+        cfg["run_id"]
+        for cfg in registry
+        if any(f"cv_prj run {cfg['run_id']}" in line for line in result.stdout.splitlines())
+    }
+
+
+def _write_pending(cfg: dict, live_run_ids: set[str]) -> None:
     path = _status_path(cfg)
     if path.exists():
         try:
             status = json.loads(path.read_text()).get("status")
         except (OSError, ValueError):
             status = None
-        if status == "done" or (status == "running" and _summary_path(cfg).exists()):
+        if status == "done" or (status == "running" and (_summary_path(cfg).exists() or cfg["run_id"] in live_run_ids)):
             return
     atomic_json(path, {"run_id": cfg["run_id"], "queue_index": cfg.get("queue_index"), "status": "pending"})
 
@@ -116,15 +132,23 @@ def _write_queue_summary(total: int, done: int, failed: int, active: dict, pendi
 
 def run_queue(registry_path: str | Path = REPO_ROOT / "configs/registry.yaml", workers: int = 8) -> dict:
     registry = load_registry(registry_path)
+    live_run_ids = _live_run_ids(registry)
     for cfg in registry:
-        _write_pending(cfg)
-    pending = [cfg for cfg in registry if not _summary_path(cfg).exists()]
-    active: dict[str, tuple[dict, subprocess.Popen]] = {}
+        _write_pending(cfg, live_run_ids)
+    pending = [cfg for cfg in registry if not _summary_path(cfg).exists() and cfg["run_id"] not in live_run_ids]
+    active: dict[str, tuple[dict, subprocess.Popen | None]] = {
+        cfg["run_id"]: (cfg, None) for cfg in registry if cfg["run_id"] in live_run_ids
+    }
     failed: list[str] = []
     done = sum(_summary_path(cfg).exists() for cfg in registry)
     estimates = _estimates()
     while pending or active:
         for run_id, (cfg, process) in list(active.items()):
+            if process is None:
+                if _summary_path(cfg).exists():
+                    active.pop(run_id)
+                    done += 1
+                continue
             code = process.poll()
             if code is None:
                 continue
@@ -134,6 +158,7 @@ def run_queue(registry_path: str | Path = REPO_ROOT / "configs/registry.yaml", w
             else:
                 failed.append(run_id)
         launched = False
+        reserved_mb = sum(_estimate_mb(cfg, estimates) for cfg, _ in active.values())
         while pending and len(active) < max(1, workers):
             cfg = pending[0]
             if _summary_path(cfg).exists():
@@ -142,10 +167,11 @@ def run_queue(registry_path: str | Path = REPO_ROOT / "configs/registry.yaml", w
                 continue
             free_mb = _gpu_free_mb()
             needed_mb = _estimate_mb(cfg, estimates) + HEADROOM_MB
-            if free_mb is not None and free_mb < needed_mb:
+            if free_mb is not None and free_mb - reserved_mb < needed_mb:
                 break
             pending.pop(0)
             active[cfg["run_id"]] = (cfg, _launch(cfg, estimates))
+            reserved_mb += _estimate_mb(cfg, estimates)
             launched = True
         _write_queue_summary(len(registry), done, len(failed), active, pending)
         if active or pending:
