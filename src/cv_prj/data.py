@@ -83,6 +83,15 @@ def _candidate_masks(image: Path) -> list[Path]:
         image.with_name(f"{stem}_mask.png"),
         image.with_suffix(".png"),
     ]
+    input_name = image.parent.name
+    if "Input" in input_name:
+        base = input_name.replace("-2_", "_").replace("_Input", "")
+        candidates.extend(
+            [
+                image.parent.parent / f"{base}_GroundTruth" / f"{stem}.png",
+                image.parent.parent / f"{base}_GroundTruth" / f"{stem}_segmentation.png",
+            ]
+        )
     for parent in image.parents:
         for dirname in ("GroundTruth", "Training_GroundTruth", "Validation_GroundTruth", "Test_GroundTruth"):
             candidates.extend([parent / dirname / f"{stem}.png", parent / dirname / f"{stem}_segmentation.png"])
@@ -113,6 +122,15 @@ def extract_cxr() -> list[dict]:
     for mask in masks:
         base = re.sub(r"_mask$", "", mask.stem, flags=re.IGNORECASE)
         candidates = [mask.with_name(base + suffix) for suffix in (".png", ".jpg", ".jpeg", ".PNG", ".JPG")]
+        candidates.extend(
+            [
+                parent / directory / (base + suffix)
+                for parent in mask.parents
+                for directory in ("CXR_png", "images", "input")
+                for suffix in (".png", ".jpg", ".jpeg", ".PNG", ".JPG")
+            ]
+        )
+        candidates.extend(path for path in root.rglob(f"{base}.*") if path.stem == base)
         image = next((path for path in candidates if path.exists()), None)
         if image is None:
             continue
