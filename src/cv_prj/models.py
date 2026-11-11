@@ -141,15 +141,18 @@ def predict_frozen_sam(predictor, image: np.ndarray, prompt: dict) -> np.ndarray
 
 
 def sam_adapter_forward(sam, embedding: torch.Tensor, prompt: dict, image_shape: tuple[int, int]) -> torch.Tensor:
+    from segment_anything.utils.transforms import ResizeLongestSide
+
     device = embedding.device
+    transform = ResizeLongestSide(sam.image_encoder.img_size)
     if "box" in prompt:
         box = torch.as_tensor(prompt["box"], dtype=torch.float32, device=device)[None, :]
-        box = sam.transform.apply_boxes_torch(box, image_shape)
+        box = transform.apply_boxes_torch(box, image_shape)
         sparse, dense = sam.prompt_encoder(points=None, boxes=box, masks=None)
     else:
         points = torch.as_tensor(prompt["points"], dtype=torch.float32, device=device)[None, :, :]
         labels = torch.as_tensor(prompt["labels"], dtype=torch.int64, device=device)[None, :]
-        points = sam.transform.apply_coords_torch(points, image_shape)
+        points = transform.apply_coords_torch(points, image_shape)
         sparse, dense = sam.prompt_encoder(points=(points, labels), boxes=None, masks=None)
     low, _ = sam.mask_decoder(
         image_embeddings=embedding,
