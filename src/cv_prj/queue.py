@@ -1,15 +1,26 @@
 from __future__ import annotations
 
 import argparse
-import contextlib
 import json
 import os
-from concurrent.futures import ThreadPoolExecutor, as_completed
+import subprocess
+import sys
+import time
 from pathlib import Path
 
-from .common import RUN_ROOT, REPO_ROOT
+from .common import RUN_ROOT, REPO_ROOT, atomic_json
 from .registry import load_registry
-from .runner import run_one
+
+
+HEADROOM_MB = int(os.environ.get("MEDSEG_GPU_HEADROOM_MB", "4096"))
+DEFAULT_ESTIMATES_MB = {
+    "unet_scratch": 6500,
+    "unet_pretrained": 6500,
+    "sam_adapted": 5000,
+    "sam_frozen": 3500,
+    "sam_noise": 3500,
+    "cross_site": 6500,
+}
 
 
 def _log_path(cfg: dict) -> Path:
@@ -18,54 +29,137 @@ def _log_path(cfg: dict) -> Path:
     return path
 
 
-def _execute(cfg: dict) -> tuple[str, str]:
-    path = _log_path(cfg)
-    with path.open("a") as handle, contextlib.redirect_stdout(handle), contextlib.redirect_stderr(handle):
+def _summary_path(cfg: dict) -> Path:
+    return RUN_ROOT / "results" / cfg["run_id"] / "summary.json"
+
+
+def _status_path(cfg: dict) -> Path:
+    return RUN_ROOT / "status" / f"{cfg['run_id']}.json"
+
+
+def _write_pending(cfg: dict) -> None:
+    path = _status_path(cfg)
+    if path.exists():
         try:
-            result = run_one(cfg)
-            print(json.dumps({"run_id": cfg["run_id"], "status": "done", "result": result}, default=str))
-            return cfg["run_id"], "done"
-        except Exception as error:
-            print(repr(error))
-            return cfg["run_id"], "failed"
+            status = json.loads(path.read_text()).get("status")
+        except (OSError, ValueError):
+            status = None
+        if status == "done" or (status == "running" and _summary_path(cfg).exists()):
+            return
+    atomic_json(path, {"run_id": cfg["run_id"], "queue_index": cfg.get("queue_index"), "status": "pending"})
 
 
-def run_queue(registry_path: str | Path = REPO_ROOT / "configs/registry.yaml", workers: int = 2) -> dict:
+def _gpu_free_mb() -> int | None:
+    try:
+        result = subprocess.run(
+            ["nvidia-smi", "--query-gpu=memory.free", "--format=csv,noheader,nounits"],
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+        return int(result.stdout.strip().splitlines()[0])
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+
+
+def _estimates() -> dict[str, int]:
+    path = RUN_ROOT / "smoke_gpu_memory.json"
+    try:
+        measured = json.loads(path.read_text()).get("peak_allocated_mb", {})
+    except (OSError, ValueError, AttributeError):
+        measured = {}
+    estimates = dict(DEFAULT_ESTIMATES_MB)
+    for kind, value in measured.items():
+        estimates[kind] = max(estimates.get(kind, 0), int(float(value) * 1.25))
+    return estimates
+
+
+def _estimate_mb(cfg: dict, estimates: dict[str, int]) -> int:
+    return estimates.get(cfg["model"], 5000)
+
+
+def _launch(cfg: dict, estimates: dict[str, int]) -> subprocess.Popen:
+    log = _log_path(cfg)
+    handle = log.open("a")
+    handle.write(f"\nQUEUE_LAUNCH {time.time()} estimate_mb={_estimate_mb(cfg, estimates)}\n")
+    handle.flush()
+    environment = os.environ.copy()
+    environment["PYTHONUNBUFFERED"] = "1"
+    environment["PATH"] = "/home/data/.local/bin:" + environment.get("PATH", "")
+    return subprocess.Popen(
+        [sys.executable, "-m", "cv_prj", "run", cfg["run_id"]],
+        cwd=REPO_ROOT,
+        env=environment,
+        stdout=handle,
+        stderr=subprocess.STDOUT,
+        start_new_session=True,
+    )
+
+
+def _write_queue_summary(total: int, done: int, failed: int, active: dict, pending: list[dict]) -> None:
+    atomic_json(
+        RUN_ROOT / "queue_summary.json",
+        {
+            "total": total,
+            "done": done,
+            "failed": failed,
+            "active": sorted(active),
+            "pending": len(pending),
+            "updated_at": time.time(),
+            "headroom_mb": HEADROOM_MB,
+        },
+    )
+
+
+def run_queue(registry_path: str | Path = REPO_ROOT / "configs/registry.yaml", workers: int = 8) -> dict:
     registry = load_registry(registry_path)
-    completed = []
-    failed = []
-    small_models = {"sam_frozen", "sam_noise", "efficiency", "failure_analysis", "qualitative"}
-    index = 0
-    while index < len(registry):
-        current = registry[index]
-        if current["model"] in small_models:
-            batch = []
-            while index < len(registry) and registry[index]["model"] in small_models and len(batch) < workers:
-                batch.append(registry[index])
-                index += 1
-            with ThreadPoolExecutor(max_workers=min(workers, len(batch))) as pool:
-                futures = [pool.submit(_execute, cfg) for cfg in batch]
-                for future in as_completed(futures):
-                    run_id, status = future.result()
-                    (completed if status == "done" else failed).append(run_id)
-        else:
-            run_id, status = _execute(current)
-            index += 1
-            (completed if status == "done" else failed).append(run_id)
-    summary = {"total": len(registry), "done": len(completed), "failed": len(failed), "failed_run_ids": failed}
-    (RUN_ROOT / "queue_summary.json").parent.mkdir(parents=True, exist_ok=True)
-    (RUN_ROOT / "queue_summary.json").write_text(json.dumps(summary, indent=2))
+    for cfg in registry:
+        _write_pending(cfg)
+    pending = [cfg for cfg in registry if not _summary_path(cfg).exists()]
+    active: dict[str, tuple[dict, subprocess.Popen]] = {}
+    failed: list[str] = []
+    done = sum(_summary_path(cfg).exists() for cfg in registry)
+    estimates = _estimates()
+    while pending or active:
+        for run_id, (cfg, process) in list(active.items()):
+            code = process.poll()
+            if code is None:
+                continue
+            active.pop(run_id)
+            if code == 0 and _summary_path(cfg).exists():
+                done += 1
+            else:
+                failed.append(run_id)
+        launched = False
+        while pending and len(active) < max(1, workers):
+            cfg = pending[0]
+            if _summary_path(cfg).exists():
+                pending.pop(0)
+                done += 1
+                continue
+            free_mb = _gpu_free_mb()
+            needed_mb = _estimate_mb(cfg, estimates) + HEADROOM_MB
+            if free_mb is not None and free_mb < needed_mb:
+                break
+            pending.pop(0)
+            active[cfg["run_id"]] = (cfg, _launch(cfg, estimates))
+            launched = True
+        _write_queue_summary(len(registry), done, len(failed), active, pending)
+        if active or pending:
+            time.sleep(5 if launched else 15)
+    summary = {"total": len(registry), "done": done, "failed": len(failed), "failed_run_ids": failed}
+    atomic_json(RUN_ROOT / "queue_summary.json", summary)
     return summary
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--registry", default=str(REPO_ROOT / "configs/registry.yaml"))
-    parser.add_argument("--workers", type=int, default=int(os.environ.get("MEDSEG_QUEUE_WORKERS", "2")))
+    parser.add_argument("--workers", type=int, default=int(os.environ.get("MEDSEG_QUEUE_WORKERS", "8")))
     args = parser.parse_args()
     print(json.dumps(run_queue(args.registry, args.workers), indent=2))
 
 
 if __name__ == "__main__":
     main()
-

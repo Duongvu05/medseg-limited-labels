@@ -6,10 +6,63 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from .common import REPO_ROOT, atomic_json
+from .common import REPO_ROOT, RUN_ROOT, atomic_json
 from .data import load_cache, load_manifest, restore_prediction
 from .metrics import synthetic_metric_tests, metric_dict
-from .models import ScratchUNet, prompt_from_mask
+from .models import ScratchUNet, build_unet, load_sam, prompt_from_mask, sam_adapter_forward
+
+
+def _gpu_memory_probe(row: dict) -> dict:
+    if not torch.cuda.is_available():
+        return {"device": "cpu", "peak_allocated_mb": {}}
+    device = torch.device("cuda")
+    measured = {}
+
+    def measure(name, action) -> None:
+        torch.cuda.empty_cache()
+        torch.cuda.reset_peak_memory_stats(device)
+        action()
+        torch.cuda.synchronize()
+        measured[name] = round(torch.cuda.max_memory_allocated(device) / 2**20, 1)
+
+    def unet_action(kind: str) -> None:
+        model = build_unet(kind).to(device)
+        optimizer = torch.optim.AdamW(model.parameters(), lr=1e-3)
+        images = torch.zeros((16, 3, 512, 512), device=device)
+        masks = torch.zeros((16, 1, 512, 512), device=device)
+        optimizer.zero_grad(set_to_none=True)
+        with torch.autocast(device_type="cuda"):
+            logits = model(images)
+            loss = torch.nn.functional.binary_cross_entropy_with_logits(logits, masks)
+        loss.backward()
+        optimizer.step()
+        del model, optimizer, images, masks, logits, loss
+
+    measure("unet_scratch", lambda: unet_action("unet_scratch"))
+    measure("unet_pretrained", lambda: unet_action("unet_pretrained"))
+    sam, predictor, _ = load_sam(device)
+    image, mask, _ = load_cache(row)
+    prompt = prompt_from_mask(mask, "noisy_box", 17)
+    predictor.set_image(image)
+    embedding = predictor.get_image_embedding()
+    for parameter in sam.image_encoder.parameters():
+        parameter.requires_grad = False
+    def sam_action() -> None:
+        for parameter in sam.prompt_encoder.parameters():
+            parameter.requires_grad = True
+        for parameter in sam.mask_decoder.parameters():
+            parameter.requires_grad = True
+        low = sam_adapter_forward(sam, embedding, prompt, image.shape[:2])
+        target = torch.zeros_like(low)
+        loss = torch.nn.functional.binary_cross_entropy_with_logits(low, target)
+        loss.backward()
+        del low, target, loss
+    measure("sam_adapted", sam_action)
+    del sam, predictor, embedding
+    torch.cuda.empty_cache()
+    report = {"device": torch.cuda.get_device_name(device), "peak_allocated_mb": measured, "headroom_mb": 4096}
+    atomic_json(RUN_ROOT / "smoke_gpu_memory.json", report)
+    return report
 
 
 def run_smoke() -> dict:
@@ -45,6 +98,7 @@ def run_smoke() -> dict:
             "inverse_resize": "passed",
             "prompt_coordinates": "passed",
         }
+    report["gpu_memory"] = _gpu_memory_probe(load_manifest("chest", "test")[0])
     path = REPO_ROOT / "docs" / "smoke_test.json"
     atomic_json(path, report)
     return report
