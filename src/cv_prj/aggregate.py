@@ -52,6 +52,19 @@ def aggregate(kind: str, run_root: Path) -> dict:
     output.mkdir(parents=True, exist_ok=True)
     means = frame.groupby(["dataset", "model", "label_fraction", "prompt"], dropna=False)[["dice", "iou", "hd95_px", "hd95_norm", "assd_px", "sensitivity", "precision"]].agg(["mean", "std"]).reset_index()
     means.to_csv(output / "table_mean_std.csv", index=False)
+    if kind == "efficiency":
+        summaries = []
+        for summary_path in (run_root / "results").glob("*/summary.json"):
+            try:
+                summary = json.loads(summary_path.read_text())
+            except Exception:
+                continue
+            summaries.append({key: summary.get(key, "") for key in ("run_id", "experiment_id", "dataset", "model", "label_fraction", "seed", "wall_seconds", "device", "n_images")})
+        if summaries:
+            pd.DataFrame(summaries).to_csv(output / "efficiency.csv", index=False)
+    if kind == "failure_analysis":
+        failure_columns = [column for column in ("dataset", "image_id", "model", "label_fraction", "seed", "prompt", "dice", "hd95_norm", "pred_empty") if column in frame]
+        frame.sort_values(["dice", "hd95_norm"], ascending=[True, False])[failure_columns].head(50).to_csv(output / "failure_cases.csv", index=False)
     stats = []
     for dataset in sorted(frame["dataset"].dropna().unique()):
         subset = frame[frame["dataset"] == dataset]
@@ -88,6 +101,28 @@ def aggregate(kind: str, run_root: Path) -> dict:
             plt.tight_layout()
             plt.savefig(output / f"label_curve_{dataset}.png", dpi=180)
             plt.close()
+        if kind == "qualitative":
+            for dataset, subset in frame.groupby("dataset"):
+                chosen = subset.sort_values("dice").head(4)
+                if chosen.empty:
+                    continue
+                figure, axes = plt.subplots(len(chosen), 3, figsize=(8, max(3, len(chosen) * 2.5)))
+                axes = np.atleast_2d(axes)
+                for row_index, (_, value) in enumerate(chosen.iterrows()):
+                    prediction_path = run_root / "results" / str(value.get("run_id")) / "predictions" / f"{value['image_id']}.npz"
+                    if not prediction_path.exists():
+                        continue
+                    arrays = np.load(prediction_path)
+                    axes[row_index, 0].imshow(arrays["target"], cmap="gray")
+                    axes[row_index, 1].imshow(arrays["prediction"], cmap="gray")
+                    axes[row_index, 2].imshow(arrays["target"], cmap="gray")
+                    axes[row_index, 2].imshow(arrays["prediction"], cmap="magma", alpha=0.35)
+                    axes[row_index, 0].set_ylabel(str(value["image_id"])[:16], fontsize=6)
+                for axis in axes.ravel():
+                    axis.axis("off")
+                figure.tight_layout()
+                figure.savefig(output / f"qualitative_{dataset}.png", dpi=180)
+                plt.close(figure)
     except Exception as error:
         atomic_json(output / "plot_error.json", {"error": repr(error)})
     report = {"status": "done", "kind": kind, "rows": len(frame), "result_files": len(frames), "output": str(output)}
