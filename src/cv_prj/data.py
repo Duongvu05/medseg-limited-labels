@@ -231,7 +231,7 @@ def prepare_all() -> dict:
         duplicate_phash.setdefault((row["dataset"], row["phash"]), []).append(row["image_id"])
     for row in all_rows:
         _cache_one(row)
-    fieldnames = ["dataset", "image_id", "group_id", "site", "split", "sha1", "phash", "image_path", "mask_path", "cache_path", "height", "width", "mask_fraction"]
+    fieldnames = ["dataset", "image_id", "group_id", "site", "split", "split_hint", "sha1", "phash", "image_path", "mask_path", "cache_path", "height", "width", "mask_fraction"]
     write_csv(MANIFEST_DIR / "split_manifest.csv", all_rows, fieldnames)
     duplicate_rows = []
     for key, values in sorted(duplicate_sha1.items()):
