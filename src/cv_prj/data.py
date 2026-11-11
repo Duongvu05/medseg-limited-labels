@@ -141,9 +141,12 @@ def extract_isic() -> list[dict]:
 def extract_cxr() -> list[dict]:
     root = DATA_ROOT / "cxr"
     rows = []
+    seen = set()
     masks = sorted(root.rglob("*_mask.png")) + sorted(root.rglob("*_mask.PNG"))
     for mask in masks:
         base = re.sub(r"_mask$", "", mask.stem, flags=re.IGNORECASE)
+        if base in seen:
+            continue
         candidates = [mask.with_name(base + suffix) for suffix in (".png", ".jpg", ".jpeg", ".PNG", ".JPG")]
         candidates.extend(
             [
@@ -157,6 +160,7 @@ def extract_cxr() -> list[dict]:
         image = next((path for path in candidates if path.exists()), None)
         if image is None:
             continue
+        seen.add(base)
         site = "montgomery" if "mcu" in base.lower() or "montgomery" in str(image).lower() else "shenzhen"
         rows.append(_row_from_paths("chest", base, image, mask, site, ""))
     if not rows:
@@ -197,6 +201,9 @@ def _cache_one(row: dict, size: int = 512) -> None:
     mask_array[top : top + height, left : left + width] = (np.asarray(mask.resize((width, height), Image.Resampling.NEAREST)) > 0).astype(np.uint8)
     cache_path = PREPARED_ROOT / row["dataset"] / "cache" / f"{row['image_id']}.npz"
     cache_path.parent.mkdir(parents=True, exist_ok=True)
+    if cache_path.exists():
+        row["cache_path"] = str(cache_path)
+        return
     np.savez_compressed(cache_path, image=image_array, mask=mask_array, orig_h=image.height, orig_w=image.width, top=top, left=left, height=height, width=width)
     row["cache_path"] = str(cache_path)
 
