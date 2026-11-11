@@ -35,9 +35,9 @@ def _save_pair(dataset: str, image_id: str, image: Image.Image, mask: Image.Imag
     image_dir.mkdir(parents=True, exist_ok=True)
     mask_dir.mkdir(parents=True, exist_ok=True)
     image_id = re.sub(r"[^A-Za-z0-9_.-]", "_", image_id)
-    image_path = image_dir / f"{image_id}.png"
+    image_path = image_dir / f"{image_id}.jpg"
     mask_path = mask_dir / f"{image_id}.png"
-    image.convert("RGB").save(image_path)
+    image.convert("RGB").save(image_path, quality=90, optimize=False)
     mask.convert("L").save(mask_path)
     mask_array = np.asarray(mask.convert("L")) > 0
     return {
