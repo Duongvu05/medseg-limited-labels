@@ -90,7 +90,10 @@ def _save_metrics(cfg: dict, rows: list[dict], started: float) -> dict:
     write_csv(output / "metrics_per_image.csv", rows, fields)
     numeric = {}
     for key in fields:
-        values = [float(row[key]) for row in rows if row.get(key) not in (None, "")]
+        try:
+            values = [float(row[key]) for row in rows if row.get(key) not in (None, "")]
+        except (TypeError, ValueError):
+            continue
         if values and key not in {"dataset", "image_id", "site", "source_site", "target_site"}:
             numeric[f"{key}_mean"] = float(np.nanmean(np.where(np.isfinite(values), values, np.nan)))
             numeric[f"{key}_std"] = float(np.nanstd(np.where(np.isfinite(values), values, np.nan)))
