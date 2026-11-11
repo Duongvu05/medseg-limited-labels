@@ -142,6 +142,7 @@ def run_queue(registry_path: str | Path = REPO_ROOT / "configs/registry.yaml", w
     failed: list[str] = []
     done = sum(_summary_path(cfg).exists() for cfg in registry)
     estimates = _estimates()
+    last_launch = 0.0
     while pending or active:
         for run_id, (cfg, process) in list(active.items()):
             if process is None:
@@ -158,8 +159,9 @@ def run_queue(registry_path: str | Path = REPO_ROOT / "configs/registry.yaml", w
             else:
                 failed.append(run_id)
         launched = False
-        reserved_mb = sum(_estimate_mb(cfg, estimates) for cfg, _ in active.values())
         while pending and len(active) < max(1, workers):
+            if time.time() - last_launch < 10:
+                break
             cfg = pending[0]
             if _summary_path(cfg).exists():
                 pending.pop(0)
@@ -167,11 +169,11 @@ def run_queue(registry_path: str | Path = REPO_ROOT / "configs/registry.yaml", w
                 continue
             free_mb = _gpu_free_mb()
             needed_mb = _estimate_mb(cfg, estimates) + HEADROOM_MB
-            if free_mb is not None and free_mb - reserved_mb < needed_mb:
+            if free_mb is not None and free_mb < needed_mb:
                 break
             pending.pop(0)
             active[cfg["run_id"]] = (cfg, _launch(cfg, estimates))
-            reserved_mb += _estimate_mb(cfg, estimates)
+            last_launch = time.time()
             launched = True
         _write_queue_summary(len(registry), done, len(failed), active, pending)
         if active or pending:
