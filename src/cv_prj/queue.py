@@ -20,9 +20,9 @@ DEFAULT_ESTIMATES_MB = {
     "qualitative": 0,
     "unet_scratch": 6500,
     "unet_pretrained": 6500,
-    "sam_adapted": 5000,
-    "sam_frozen": 3500,
-    "sam_noise": 3500,
+    "sam_adapted": 8000,
+    "sam_frozen": 8000,
+    "sam_noise": 8000,
     "cross_site": 6500,
 }
 
