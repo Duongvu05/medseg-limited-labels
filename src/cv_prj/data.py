@@ -66,7 +66,9 @@ def extract_kvasir() -> list[dict]:
         image_col = next((c for c in columns if c.lower() in {"image", "img", "images"}), columns[0])
         mask_col = next((c for c in columns if "mask" in c.lower()), None)
         if mask_col is None:
-            mask_col = next((c for c in columns if c != image_col), columns[1])
+            mask_col = next((c for c in columns if c.lower() in {"annotation", "segmentation", "groundtruth"}), None)
+        if mask_col is None:
+            mask_col = next((c for c in columns if c != image_col and isinstance(frame.iloc[0][c], (dict, bytes, bytearray))), columns[1])
         for index, record in frame.iterrows():
             image = _as_image(record[image_col])
             mask = _as_image(record[mask_col])
