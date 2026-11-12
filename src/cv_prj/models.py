@@ -119,11 +119,10 @@ def prompt_from_mask(mask: np.ndarray, kind: str, seed: int, jitter: float = 0.1
         y0, y1 = np.clip(sorted((y0, y1)), 0, mask.shape[0] - 1)
         return {"kind": kind, "box": np.array([x0, y0, x1, y1], dtype=np.float32)}
     positive = int(rng.integers(len(xs)))
-    outside_y, outside_x = np.where(mask == 0)
-    if len(outside_x):
-        negative = int(rng.integers(len(outside_x)))
-        negative_x = outside_x[negative]
-        negative_y = outside_y[negative]
+    outside = np.flatnonzero(mask == 0)
+    if len(outside):
+        negative = int(rng.integers(len(outside)))
+        negative_y, negative_x = np.unravel_index(outside[negative], mask.shape)
     else:
         # A full-foreground mask has no valid background point. Keep the
         # point-prompt shape valid with the only available in-image fallback.
