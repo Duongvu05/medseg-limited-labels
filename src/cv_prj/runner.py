@@ -330,6 +330,8 @@ def run_one(cfg: dict) -> dict:
             atomic_json(_summary_path(cfg), {**cfg, **result})
         else:
             raise ValueError(f"Unsupported model {cfg['model']}")
+        if not _summary_path(cfg).exists():
+            atomic_json(_summary_path(cfg), {**cfg, **result})
         _write_status(cfg, "done", finished_at=time.time(), result=str(_summary_path(cfg)))
         return result
     except Exception as error:
