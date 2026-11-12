@@ -134,6 +134,14 @@ def _write_statistics(frame: pd.DataFrame, output: Path) -> None:
             for left_model, right_model in (("unet_scratch", "unet_pretrained"), ("unet_pretrained", "sam_adapted"), ("unet_scratch", "sam_adapted")):
                 left = subset[(subset["label_fraction"] == fraction) & (subset["model"] == left_model)]
                 right = subset[(subset["label_fraction"] == fraction) & (subset["model"] == right_model)]
+                if left_model.startswith("unet"):
+                    left = left[left["prompt"] == "none"]
+                if right_model.startswith("unet"):
+                    right = right[right["prompt"] == "none"]
+                if left_model == "sam_adapted":
+                    left = left[left["prompt"] == "noisy_box"]
+                if right_model == "sam_adapted":
+                    right = right[right["prompt"] == "noisy_box"]
                 if left.empty or right.empty:
                     continue
                 joined = left.merge(right, on=["image_id", "seed"], suffixes=("_left", "_right"))
