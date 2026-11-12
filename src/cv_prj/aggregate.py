@@ -232,14 +232,17 @@ def _write_figures(frame: pd.DataFrame, output: Path) -> None:
             axis.set_title(f"SAM prompt noise, {dataset}")
             _save_figure(figure, output / f"prompt_noise_{dataset}.png")
 
-    worst = frame.sort_values(["dice", "hd95_norm"], ascending=[True, False]).head(12)
-    if not worst.empty:
+    failure = frame.copy()
+    failure["_dice"] = pd.to_numeric(failure["dice"], errors="coerce")
+    failure["_pred_empty"] = pd.to_numeric(failure.get("pred_empty", 0), errors="coerce").fillna(0)
+    failure = failure[(failure["_dice"] <= 0.20) | (failure["_pred_empty"] > 0.5)]
+    counts = failure.groupby(["dataset", "model"]).size().sort_values(ascending=False).head(12)
+    if not counts.empty:
         figure, axis = plt.subplots(figsize=(8, 4))
-        labels = [f"{row.dataset}:{str(row.image_id)[:10]}" for row in worst.itertuples()]
-        axis.bar(np.arange(len(worst)), worst["dice"], color="#b44")
-        axis.set_xticks(np.arange(len(worst)), labels, rotation=70, ha="right", fontsize=6)
-        axis.set_ylim(0, 1)
-        axis.set_ylabel("Dice")
+        labels = [f"{dataset}:{model}" for dataset, model in counts.index]
+        axis.bar(np.arange(len(counts)), counts.to_numpy(), color="#b44")
+        axis.set_xticks(np.arange(len(counts)), labels, rotation=70, ha="right", fontsize=6)
+        axis.set_ylabel("Failure count")
         axis.set_title("Fixed-rule failure panel")
         _save_figure(figure, output / "failure_panel.png")
 
