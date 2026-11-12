@@ -34,13 +34,13 @@ The queue waits when free memory is below the next run estimate.
 
 Each training process uses 8 DataLoader workers.
 
-The current snapshot has 77 completed runs, 1 active run, and 0 pending runs.
+The final snapshot has 78 completed runs, 0 active runs, and 0 pending runs.
 
-The active run is `S2__isic__f100__ppoint__s17`. The user requested that this run be deferred while all other runs finish. It is marked pending in the aggregate tables and figures until its result is available.
+The deferred run `S2__isic__f100__ppoint__s17` completed successfully. It is included in the final aggregate tables and figures.
 
-The first final aggregation has completed. It produced the main table, annotation efficiency curves, prompt sensitivity curves, prompt noise curves, cross-site chest table, efficiency table, fixed-rule failure panel, qualitative figure, and paired tests with bootstrap intervals and Holm correction. The outputs are under `results/aggregate` in the local repository.
+The final aggregation produced the main table, annotation efficiency curves, prompt sensitivity curves, prompt noise curves, cross-site chest table, efficiency table, fixed-rule failure panel, qualitative figure, and paired tests with bootstrap intervals and Holm correction. The outputs are under `results/aggregate` in the local repository.
 
-The report draft is under `report`. It compiles to six IEEE conference pages. It reports the pending ISIC adapted-SAM point cell explicitly. The report must be regenerated after the active run finishes.
+The final report is under `report`. It compiles to six IEEE conference pages and includes the completed ISIC adapted-SAM point result.
 
 The queue log is `/home/data/medseg_runs/queue.log`.
 

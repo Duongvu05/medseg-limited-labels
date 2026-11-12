@@ -17,7 +17,7 @@ Division of work to be completed by the team}}
 \maketitle
 
 \begin{abstract}
-Medical image segmentation needs pixel masks, yet mask annotation is expensive and slow. We study how segmentation quality changes as the mask budget decreases. The study compares a scratch U-Net, an ImageNet initialized U-Net, an adapted SAM ViT-B decoder, and a frozen SAM interactive track. We evaluate Kvasir-SEG, ISIC 2018, and chest radiographs from Montgomery and Shenzhen. The frozen track uses box, point, and noisy-box prompts derived from the target mask. It is therefore an interactive upper bound rather than an automatic zero-label baseline. The analysis uses fixed splits, nested label fractions, per-image metrics, paired tests, bootstrap intervals, and Holm correction. A single seed of 17 is used by design. At full labels, the pretrained U-Net reaches Dice values of 0.882, 0.883, and 0.961 on Kvasir, ISIC, and chest. Adapted SAM with a noisy box reaches 0.871, 0.887, and 0.918. The results show that the best method depends on domain and prompt policy. The pending ISIC adapted-SAM point run is marked explicitly in all final artifacts.
+Medical image segmentation needs pixel masks, yet mask annotation is expensive and slow. We study how segmentation quality changes as the mask budget decreases. The study compares a scratch U-Net, an ImageNet initialized U-Net, an adapted SAM ViT-B decoder, and a frozen SAM interactive track. We evaluate Kvasir-SEG, ISIC 2018, and chest radiographs from Montgomery and Shenzhen. The frozen track uses box, point, and noisy-box prompts derived from the target mask. It is therefore an interactive upper bound rather than an automatic zero-label baseline. The analysis uses fixed splits, nested label fractions, per-image metrics, paired tests, bootstrap intervals, and Holm correction. A single seed of 17 is used by design. At full labels, the pretrained U-Net reaches Dice values of 0.882, 0.883, and 0.961 on Kvasir, ISIC, and chest. Adapted SAM with a noisy box reaches 0.871, 0.887, and 0.918. The results show that the best method depends on domain and prompt policy. The completed ISIC adapted-SAM point result is included in all final artifacts.
 \end{abstract}
 
 \section{Introduction}
@@ -25,7 +25,7 @@ Pixel-level annotation is a central bottleneck in medical imaging. A mask requir
 
 This project studies annotation efficiency for binary segmentation. The central question is how quickly each model approaches its full-data performance as the labeled fraction decreases. We compare a U-Net trained from scratch, a U-Net with an ImageNet initialized encoder, and an adapted SAM model. We also evaluate frozen SAM with simulated user prompts. The prompt condition matters because a target-derived prompt reveals spatial information about the object. We keep this interactive track separate from automatic supervised segmentation.
 
-The study makes four contributions. First, it provides a matched label-fraction comparison across polyp, skin lesion, and lung segmentation. Second, it measures prompt sensitivity and prompt noise for a frozen foundation model. Third, it includes cross-site chest evaluation, fixed-rule failure cases, and qualitative overlays. Fourth, it preserves per-image results for paired permutation tests and paired bootstrap intervals with Holm correction. The final aggregate contains 28,894 per-image metric rows from 73 completed result files. The ISIC adapted-SAM point run remains pending and is not treated as a measured result.
+The study makes four contributions. First, it provides a matched label-fraction comparison across polyp, skin lesion, and lung segmentation. Second, it measures prompt sensitivity and prompt noise for a frozen foundation model. Third, it includes cross-site chest evaluation, fixed-rule failure cases, and qualitative overlays. Fourth, it preserves per-image results for paired permutation tests and paired bootstrap intervals with Holm correction. The final aggregate contains 29,894 per-image metric rows from 74 completed result files. The ISIC adapted-SAM point run is included as a completed result.
 
 \section{Related Work}
 U-Net introduced an encoder decoder design with skip connections for biomedical segmentation and showed that strong performance can be obtained with limited training images \cite{ronneberger2015unet}. Its direct spatial pathways make it a useful baseline when boundaries matter. We use a compact U-Net family with either a randomly initialized encoder or an ImageNet initialized residual encoder.
@@ -74,7 +74,7 @@ The prompt simulator samples the positive point inside the target mask and the n
 We report Dice, intersection over union, and the 95th percentile Hausdorff distance. HD95 is reported in pixels and after normalization by the image diagonal in the per-image metrics. We also retain average symmetric surface distance, sensitivity, precision, empty prediction rate, and per-image prediction arrays. Means and standard deviations are computed over test images within each completed run. Because the study has one seed, the standard deviation in the main table describes image variation rather than seed variation.
 
 \section{Experimental Protocol}
-The final registry contains the supervised U-Net and adapted-SAM label curves, frozen SAM prompt sensitivity, prompt noise, cross-site chest, efficiency, failure, qualitative, and 5 percent extension runs. Every completed run uses seed 17. The main table contains a status field. The ISIC full-label adapted-SAM point cell is pending because its retry is still training from scratch. It is present as a pending row and marker rather than as a fabricated metric.
+The final registry contains the supervised U-Net and adapted-SAM label curves, frozen SAM prompt sensitivity, prompt noise, cross-site chest, efficiency, failure, qualitative, and 5 percent extension runs. Every completed run uses seed 17. The main table contains a status field. The ISIC full-label adapted-SAM point cell is complete and uses the same frozen split and seed as the other S2 rows.
 
 The evaluation unit is the paired test image. We compare scratch U-Net with the pretrained U-Net, pretrained U-Net with adapted SAM, and scratch U-Net with adapted SAM at matched fractions. The adapted comparisons use only the noisy-box supervised track. For every available contrast, the aggregate computes a two-sided paired sign permutation test, a paired bootstrap interval for the median per-image difference, and a Holm adjusted value within each dataset and fraction family. Holm correction follows the sequentially rejective procedure of Holm \cite{holm1979}. The output is \texttt{paired\_tests.csv}.
 
@@ -96,14 +96,14 @@ Kvasir & S0 box & .839 & .761 & .067 & ISIC & S0 box & .883 & .801 & .058 \\
 Kvasir & S2 box & .872 & .788 & .042 & ISIC & S2 box & .906 & .834 & .044 \\
 Chest & U-S & .959 & .923 & .018 & Chest & U-P & .961 & .926 & .016 \\
 Chest & S1 noisy box & .918 & .851 & .030 & Chest & S0 box & .844 & .740 & .081 \\
-Chest & S2 box & .929 & .870 & .025 & ISIC & S2 point & pending & pending & pending \\
+Chest & S2 box & .929 & .870 & .025 & ISIC & S2 point & .812 & .699 & .075 \\
 \bottomrule
 \end{tabular}}
 \end{table*}
 
 \section{Results}
 \subsection{Main comparison}
-The full-label results show a domain dependent ranking. The pretrained U-Net is strongest on Kvasir and chest among the automatic image-only models. Its Dice is 0.882 on Kvasir and 0.961 on chest. Adapted SAM with a noisy box is strongest among the primary automatic adapted rows on ISIC with Dice 0.887. On chest, adapted SAM with a noisy box reaches 0.918, below both U-Net rows. The S2 box prompt reaches 0.906 on ISIC and 0.929 on chest. These values use target-derived prompts and should not be read as automatic performance.
+The full-label results show a domain dependent ranking. The pretrained U-Net is strongest on Kvasir and chest among the automatic image-only models. Its Dice is 0.882 on Kvasir and 0.961 on chest. Adapted SAM with a noisy box is strongest among the primary automatic adapted rows on ISIC with Dice 0.887. On chest, adapted SAM with a noisy box reaches 0.918, below both U-Net rows. The S2 box prompt reaches 0.906 on ISIC and 0.929 on chest. The S2 point prompt reaches 0.812 on ISIC. These values use target-derived prompts and should not be read as automatic performance.
 
 The Kvasir pretrained U-Net HD95 entry is not available in the main table because some predictions do not define a finite boundary distance. The Dice and IoU values remain available. This is a useful reminder that overlap metrics can hide empty or degenerate predictions. The failure files preserve the individual cases.
 
@@ -117,12 +117,12 @@ The 5 percent results are exploratory. They show that label fraction alone does 
 \includegraphics[width=.31\textwidth]{label_curve_kvasir.png}
 \includegraphics[width=.31\textwidth]{label_curve_isic.png}
 \includegraphics[width=.31\textwidth]{label_curve_chest.png}
-\caption{Annotation efficiency curves. The x marker in the ISIC plot marks the pending S2 point cell.}
+\caption{Annotation efficiency curves. All queued cells are complete in the final aggregate.}
 \label{fig:curves}
 \end{figure*}
 
 \subsection{Prompt sensitivity and noise}
-Figure~\ref{fig:prompts} separates frozen SAM from adapted SAM. Frozen SAM with a box obtains Dice 0.839 on Kvasir, 0.883 on ISIC, and 0.844 on chest. Its point condition is much lower at 0.519, 0.525, and 0.497. The noisy-box condition is close to the box condition on Kvasir and ISIC but lower on chest. Adapted SAM with a full-label box reaches 0.872 on Kvasir, 0.906 on ISIC, and 0.929 on chest. The ISIC adapted point result is pending. The figure labels this absence explicitly.
+Figure~\ref{fig:prompts} separates frozen SAM from adapted SAM. Frozen SAM with a box obtains Dice 0.839 on Kvasir, 0.883 on ISIC, and 0.844 on chest. Its point condition is much lower at 0.519, 0.525, and 0.497. The noisy-box condition is close to the box condition on Kvasir and ISIC but lower on chest. Adapted SAM with a full-label box reaches 0.872 on Kvasir, 0.906 on ISIC, and 0.929 on chest. The adapted point condition reaches 0.752 on Kvasir, 0.812 on ISIC, and 0.912 on chest. These prompts remain interactive upper bounds.
 
 The prompt-noise curves in Figure~\ref{fig:noise} show a progressive decline as box jitter increases. For frozen SAM on Kvasir, Dice changes from 0.839 at zero jitter to 0.789 at 20 percent jitter. ISIC changes from 0.883 to 0.832. Chest changes from 0.844 to 0.678. The larger chest decline suggests that the prompt boundary is important for the lung task under this simulator.
 
@@ -131,7 +131,7 @@ The prompt-noise curves in Figure~\ref{fig:noise} show a progressive decline as 
 \includegraphics[width=.31\textwidth]{prompt_sensitivity_kvasir.png}
 \includegraphics[width=.31\textwidth]{prompt_sensitivity_isic.png}
 \includegraphics[width=.31\textwidth]{prompt_sensitivity_chest.png}
-\caption{SAM prompt sensitivity. Frozen prompts and adapted full-label prompts are shown together. The pending ISIC adapted point cell is not plotted as a measured bar.}
+\caption{SAM prompt sensitivity. Frozen prompts and adapted full-label prompts are shown together.}
 \label{fig:prompts}
 \end{figure*}
 
@@ -203,7 +203,7 @@ The operational target in this project is a study threshold rather than clinical
 Kvasir uses an image-level split from the available HF mirror. It does not provide a patient-level cohort split in this project. The datasets are public and de-identified, yet their acquisition settings are not representative of every hospital. The chest data contain two sites, but the cross-site experiment does not establish broad external validity. SAM ViT-L, MedSAM, semi-supervision, and inter-observer analysis are outside the final queue.
 
 \section{Conclusion}
-We evaluated U-Net and promptable SAM models under limited mask labels across three medical image domains. The pretrained U-Net is strongest in several automatic full-label comparisons. Adapted SAM is competitive on ISIC and benefits from a spatial prompt. Frozen SAM is highly sensitive to prompt type and box noise. The results support annotation-efficiency curves and explicit prompt provenance as necessary parts of a fair comparison. The remaining ISIC adapted-SAM point run is pending and is clearly marked in the artifacts. When it finishes, the aggregation and report should be regenerated before making any final claim about that cell.
+We evaluated U-Net and promptable SAM models under limited mask labels across three medical image domains. The pretrained U-Net is strongest in several automatic full-label comparisons. Adapted SAM is competitive on ISIC and benefits from a spatial prompt. Frozen SAM is highly sensitive to prompt type and box noise. The results support annotation-efficiency curves and explicit prompt provenance as necessary parts of a fair comparison. The final aggregate includes all 78 queued runs.
 
 \section*{Division of Work Placeholder}
 The team will complete this paragraph before submission. It will identify contributions for dataset preparation, baseline implementation, SAM prompting, queue operations, statistical analysis, visualization, and report writing.

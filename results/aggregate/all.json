@@ -1,10 +1,8 @@
 {
   "kind": "all",
   "output": "/home/data/medseg_runs/aggregate",
-  "pending_runs": [
-    "S2__isic__f100__ppoint__s17"
-  ],
-  "result_files": 73,
-  "rows": 28894,
+  "pending_runs": [],
+  "result_files": 74,
+  "rows": 29894,
   "status": "done"
 }
