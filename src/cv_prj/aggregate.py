@@ -72,7 +72,7 @@ def _pending_row() -> dict:
     return {"run_id": PENDING_RUN, "dataset": "isic", "experiment_id": "S2", "model": "sam_adapted", "label_fraction": 100, "prompt": "point", "seed": 17, "status": "pending"}
 
 
-def _write_main_tables(frame: pd.DataFrame, output: Path) -> None:
+def _write_main_tables(frame: pd.DataFrame, output: Path, include_pending: bool) -> None:
     metric_columns = ["dice", "iou", "hd95_px", "hd95_norm", "assd_px", "sensitivity", "precision"]
     grouped = frame.groupby(["dataset", "model", "label_fraction", "prompt", "seed"], dropna=False)
     table = grouped[metric_columns].agg(["mean", "std", "count"]).reset_index()
@@ -81,14 +81,15 @@ def _write_main_tables(frame: pd.DataFrame, output: Path) -> None:
     table.to_csv(output / "main_table.csv", index=False)
     single_seed = frame.groupby(["dataset", "model", "label_fraction", "prompt", "seed"], dropna=False)[metric_columns].mean().reset_index()
     single_seed["status"] = "complete"
-    pending = _pending_row()
-    for column in single_seed.columns:
-        pending.setdefault(column, "")
-    single_seed = pd.concat([single_seed, pd.DataFrame([pending])[single_seed.columns]], ignore_index=True)
+    if include_pending:
+        pending = _pending_row()
+        for column in single_seed.columns:
+            pending.setdefault(column, "")
+        single_seed = pd.concat([single_seed, pd.DataFrame([pending])[single_seed.columns]], ignore_index=True)
     single_seed.to_csv(output / "table_single_seed.csv", index=False)
 
 
-def _write_prompt_tables(frame: pd.DataFrame, output: Path) -> None:
+def _write_prompt_tables(frame: pd.DataFrame, output: Path, include_pending: bool) -> None:
     prompt = frame[frame["experiment_id"].isin(["S0", "S2"])].copy()
     if not prompt.empty:
         prompt_table = prompt.groupby(["dataset", "experiment_id", "model", "label_fraction", "prompt", "seed"], dropna=False)[["dice", "iou", "hd95_norm", "hd95_px"]].agg(["mean", "std", "count"]).reset_index()
@@ -96,13 +97,14 @@ def _write_prompt_tables(frame: pd.DataFrame, output: Path) -> None:
         prompt_table["status"] = "complete"
     else:
         prompt_table = pd.DataFrame()
-    pending = _pending_row()
-    for column in prompt_table.columns:
-        pending.setdefault(column, "")
-    if prompt_table.empty:
-        prompt_table = pd.DataFrame([pending])
-    elif not ((prompt_table.get("dataset") == "isic") & (prompt_table.get("prompt") == "point") & (prompt_table.get("experiment_id") == "S2")).any():
-        prompt_table = pd.concat([prompt_table, pd.DataFrame([pending])[prompt_table.columns]], ignore_index=True)
+    if include_pending:
+        pending = _pending_row()
+        for column in prompt_table.columns:
+            pending.setdefault(column, "")
+        if prompt_table.empty:
+            prompt_table = pd.DataFrame([pending])
+        elif not ((prompt_table.get("dataset") == "isic") & (prompt_table.get("prompt") == "point") & (prompt_table.get("experiment_id") == "S2")).any():
+            prompt_table = pd.concat([prompt_table, pd.DataFrame([pending])[prompt_table.columns]], ignore_index=True)
     prompt_table.to_csv(output / "prompt_sensitivity.csv", index=False)
 
     noise = frame[frame["experiment_id"] == "PN"].copy()
@@ -189,7 +191,7 @@ def _save_figure(figure, path: Path) -> None:
     plt.close(figure)
 
 
-def _write_figures(frame: pd.DataFrame, output: Path) -> None:
+def _write_figures(frame: pd.DataFrame, output: Path, include_pending: bool) -> None:
     import matplotlib.pyplot as plt
 
     for dataset, subset in frame.groupby("dataset"):
@@ -198,7 +200,7 @@ def _write_figures(frame: pd.DataFrame, output: Path) -> None:
             curve = values.groupby("label_fraction")["dice"].mean().reset_index()
             if not curve.empty:
                 axis.plot(curve["label_fraction"], curve["dice"], marker="o", label=model)
-        if dataset == "isic":
+        if dataset == "isic" and include_pending:
             axis.scatter([100], [0.03], marker="x", color="black", label="S2 point pending")
             axis.annotate("S2 point pending", (100, 0.03), xytext=(55, 0.08), fontsize=7)
         axis.set_xlabel("Labeled training fraction")
@@ -213,7 +215,7 @@ def _write_figures(frame: pd.DataFrame, output: Path) -> None:
         values = subset.groupby("prompt")["dice"].mean()
         if not values.empty:
             axis.bar(values.index, values.values)
-        if dataset == "isic" and "point" not in values.index:
+        if dataset == "isic" and include_pending and "point" not in values.index:
             axis.text(0.5, 0.08, "S2 point pending", transform=axis.transAxes, ha="center", fontsize=8)
         axis.set_ylim(0, 1)
         axis.set_ylabel("Mean per-image Dice")
@@ -274,15 +276,17 @@ def aggregate(kind: str, run_root: Path) -> dict:
     frame = pd.concat(frames, ignore_index=True)
     output = run_root / "aggregate"
     output.mkdir(parents=True, exist_ok=True)
-    _write_main_tables(frame, output)
-    _write_prompt_tables(frame, output)
+    pending_path = run_root / "results" / PENDING_RUN
+    include_pending = not (pending_path.joinpath("summary.json").exists() and pending_path.joinpath("metrics_per_image.csv").exists())
+    _write_main_tables(frame, output, include_pending)
+    _write_prompt_tables(frame, output, include_pending)
     _write_cross_site(frame, output)
     _write_audit(run_root, output)
     _write_statistics(frame, output)
     pd.DataFrame(_summary_rows(run_root)).to_csv(output / "efficiency.csv", index=False)
     failure_columns = [column for column in ("dataset", "image_id", "model", "label_fraction", "seed", "prompt", "dice", "hd95_norm", "pred_empty") if column in frame]
     frame.sort_values(["dice", "hd95_norm"], ascending=[True, False])[failure_columns].head(50).to_csv(output / "failure_cases.csv", index=False)
-    _write_figures(frame, output)
-    report = {"status": "done", "kind": kind, "rows": len(frame), "result_files": len(frames), "pending_runs": [PENDING_RUN], "output": str(output)}
+    _write_figures(frame, output, include_pending)
+    report = {"status": "done", "kind": kind, "rows": len(frame), "result_files": len(frames), "pending_runs": [PENDING_RUN] if include_pending else [], "output": str(output)}
     atomic_json(output / f"{kind}.json", report)
     return report
