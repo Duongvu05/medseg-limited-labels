@@ -126,6 +126,29 @@ def _write_cross_site(frame: pd.DataFrame, output: Path) -> None:
     table.to_csv(output / "cross_site_chest.csv", index=False)
 
 
+def _write_audit(run_root: Path, output: Path) -> None:
+    audit_paths = sorted((run_root / "results").glob("*/summary.json"))
+    audit = None
+    for path in audit_paths:
+        try:
+            candidate = json.loads(path.read_text())
+        except Exception:
+            continue
+        if candidate.get("experiment_id") == "A0" and "datasets" in candidate:
+            audit = candidate
+            break
+    if audit is None:
+        return
+    rows = []
+    for dataset, details in audit["datasets"].items():
+        for split, count in details.get("splits", {}).items():
+            rows.append({"dataset": dataset, "split": split, "site": "all", "count": count})
+        for site, count in details.get("sites", {}).items():
+            rows.append({"dataset": dataset, "split": "all", "site": site, "count": count})
+    pd.DataFrame(rows).to_csv(output / "dataset_audit.csv", index=False)
+    atomic_json(output / "dataset_audit.json", audit)
+
+
 def _write_statistics(frame: pd.DataFrame, output: Path) -> None:
     stats = []
     for dataset in sorted(frame["dataset"].dropna().unique()):
@@ -251,6 +274,7 @@ def aggregate(kind: str, run_root: Path) -> dict:
     _write_main_tables(frame, output)
     _write_prompt_tables(frame, output)
     _write_cross_site(frame, output)
+    _write_audit(run_root, output)
     _write_statistics(frame, output)
     pd.DataFrame(_summary_rows(run_root)).to_csv(output / "efficiency.csv", index=False)
     failure_columns = [column for column in ("dataset", "image_id", "model", "label_fraction", "seed", "prompt", "dice", "hd95_norm", "pred_empty") if column in frame]
