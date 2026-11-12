@@ -1,0 +1,51 @@
+{
+  "dataset": "all",
+  "datasets": {
+    "chest": {
+      "sites": {
+        "montgomery": 138,
+        "shenzhen": 566
+      },
+      "splits": {
+        "test": 103,
+        "train": 501,
+        "val": 100
+      },
+      "total": 704
+    },
+    "isic": {
+      "sites": {
+        "isic": 3694
+      },
+      "splits": {
+        "test": 1000,
+        "train": 2594,
+        "val": 100
+      },
+      "total": 3694
+    },
+    "kvasir": {
+      "sites": {
+        "kvasir": 1000
+      },
+      "splits": {
+        "test": 134,
+        "train": 704,
+        "val": 162
+      },
+      "total": 1000
+    }
+  },
+  "estimated_family_hours": 0,
+  "experiment_id": "A0",
+  "family_index": 0,
+  "label_fraction": 100,
+  "model": "audit",
+  "priority": "MUST",
+  "prompt": "none",
+  "queue_index": 1,
+  "rows": 5398,
+  "run_id": "A0__all__f100__pnone__s0",
+  "seed": 0,
+  "status": "passed"
+}

@@ -1,0 +1,14 @@
+dataset,split,site,count
+chest,test,all,103
+chest,train,all,501
+chest,val,all,100
+chest,all,montgomery,138
+chest,all,shenzhen,566
+isic,test,all,1000
+isic,train,all,2594
+isic,val,all,100
+isic,all,isic,3694
+kvasir,test,all,134
+kvasir,train,all,704
+kvasir,val,all,162
+kvasir,all,kvasir,1000
