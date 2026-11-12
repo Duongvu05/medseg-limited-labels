@@ -769,7 +769,7 @@ runs:
   family_index: 11
   estimated_family_hours: 4
   queue_index: 70
-- run_id: B5__kvasir__f5__pnone__s17
+- run_id: B5__kvasir__f5__pnone__munet_pretrained__s17
   experiment_id: B5
   dataset: kvasir
   model: unet_pretrained
@@ -802,7 +802,7 @@ runs:
   family_index: 11
   estimated_family_hours: 4
   queue_index: 73
-- run_id: B5__isic__f5__pnone__s17
+- run_id: B5__isic__f5__pnone__munet_pretrained__s17
   experiment_id: B5
   dataset: isic
   model: unet_pretrained
@@ -835,7 +835,7 @@ runs:
   family_index: 11
   estimated_family_hours: 4
   queue_index: 76
-- run_id: B5__chest__f5__pnone__s17
+- run_id: B5__chest__f5__pnone__munet_pretrained__s17
   experiment_id: B5
   dataset: chest
   model: unet_pretrained

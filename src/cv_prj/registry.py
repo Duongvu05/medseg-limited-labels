@@ -38,6 +38,10 @@ def expand(spec: dict) -> list[dict]:
                     for prompt in prompts:
                         for seed in family["seeds"]:
                             run_id = f"{family['id']}__{dataset}__f{fraction}__p{prompt}__s{seed}"
+                            if family["id"] == "B5" and model == "unet_pretrained":
+                                # Scratch and pretrained U-Net share dataset, fraction and prompt.
+                                # Give the pretrained run its own ID so both are queued and stored.
+                                run_id = f"{family['id']}__{dataset}__f{fraction}__p{prompt}__munet_pretrained__s{seed}"
                             output.append(
                                 {
                                     "run_id": run_id,
