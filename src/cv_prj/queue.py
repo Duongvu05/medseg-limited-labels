@@ -13,6 +13,7 @@ from .registry import load_registry
 
 
 HEADROOM_MB = int(os.environ.get("MEDSEG_GPU_HEADROOM_MB", "4096"))
+MAX_RETRIES = int(os.environ.get("MEDSEG_MAX_RETRIES", "2"))
 DEFAULT_ESTIMATES_MB = {
     "audit": 0,
     "efficiency": 0,
@@ -140,15 +141,29 @@ def run_queue(registry_path: str | Path = REPO_ROOT / "configs/registry.yaml", w
         cfg["run_id"]: (cfg, None) for cfg in registry if cfg["run_id"] in live_run_ids
     }
     failed: list[str] = []
+    attempts: dict[str, int] = {}
     done = sum(_summary_path(cfg).exists() for cfg in registry)
     estimates = _estimates()
     last_launch = 0.0
+    last_adopt_check = 0.0
     while pending or active:
+        adopted_live: set[str] | None = None
+        if any(process is None for _, process in active.values()) and time.time() - last_adopt_check > 60:
+            adopted_live = _live_run_ids(registry)
+            last_adopt_check = time.time()
         for run_id, (cfg, process) in list(active.items()):
             if process is None:
                 if _summary_path(cfg).exists():
                     active.pop(run_id)
                     done += 1
+                elif adopted_live is not None and run_id not in adopted_live:
+                    # Adopted run died without a summary. Free its slot and retry it.
+                    active.pop(run_id)
+                    attempts[run_id] = attempts.get(run_id, 0) + 1
+                    if attempts[run_id] <= MAX_RETRIES:
+                        pending.append(cfg)
+                    else:
+                        failed.append(run_id)
                 continue
             code = process.poll()
             if code is None:
@@ -157,7 +172,11 @@ def run_queue(registry_path: str | Path = REPO_ROOT / "configs/registry.yaml", w
             if code == 0 and _summary_path(cfg).exists():
                 done += 1
             else:
-                failed.append(run_id)
+                attempts[run_id] = attempts.get(run_id, 0) + 1
+                if attempts[run_id] <= MAX_RETRIES:
+                    pending.append(cfg)
+                else:
+                    failed.append(run_id)
         launched = False
         while pending and len(active) < max(1, workers):
             if time.time() - last_launch < 10:
