@@ -132,6 +132,9 @@ def draw(kind: str, selections: list[dict], output: Path) -> None:
                         for (x, y), positive in zip(prompt["points"], prompt["labels"]):
                             axis.plot(x * scale, y * scale, marker="o", markersize=4, markeredgecolor="black", markeredgewidth=0.5, color="lime" if positive else "magenta")
                 axis.set_xlabel(f"Dice {dice_tables[run_id][image_id]:.3f}", fontsize=7, labelpad=1)
+            # Keep every panel on the image extent so prompts near the border do not widen the axes.
+            axis.set_xlim(-0.5, small.shape[1] - 0.5)
+            axis.set_ylim(small.shape[0] - 0.5, -0.5)
             if row_index == 0:
                 axis.set_title(column, fontsize=8)
     figure.tight_layout(pad=0.3, w_pad=0.2, h_pad=0.4)
