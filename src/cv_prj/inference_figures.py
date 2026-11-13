@@ -99,7 +99,7 @@ def draw(kind: str, selections: list[dict], output: Path) -> None:
     # Draw at the printed size of an IEEE two-column figure* (7.16 in) so text is not
     # shrunk when placed with width=\textwidth. Serif fonts match the paper body.
     plt.rcParams.update({"font.family": "serif", "font.serif": ["Times New Roman", "Times", "Nimbus Roman", "STIXGeneral", "DejaVu Serif"], "mathtext.fontset": "stix"})
-    columns = ["Image + GT"] + [label for _, label, _ in TRACKS]
+    columns = ["Ground truth"] + [label for _, label, _ in TRACKS]
     figure, axes = plt.subplots(len(DATASETS), len(columns), figsize=(7.16, 3.0))
     for row_index, ((dataset, name), selection) in enumerate(zip(DATASETS, selections)):
         image_id = selection[kind]["image_id"]
