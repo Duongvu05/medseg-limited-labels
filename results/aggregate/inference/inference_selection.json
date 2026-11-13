@@ -2,42 +2,42 @@
   {
     "dataset": "kvasir",
     "n_common": 134,
-    "median_mean_dice": 0.8075685410483495,
+    "median_mean_dice": 0.8762799568099309,
     "representative": {
-      "image_id": "train_sample_144",
-      "mean_dice": 0.8083466320326883
+      "image_id": "train_sample_611",
+      "mean_dice": 0.8763064868766184
     },
     "hard": {
-      "image_id": "train_sample_739",
-      "mean_dice": 0.4758412204741147,
-      "empty_predictions": 0
+      "image_id": "train_sample_756",
+      "mean_dice": 0.44771044023857576,
+      "empty_predictions": 1
     }
   },
   {
     "dataset": "isic",
     "n_common": 1000,
-    "median_mean_dice": 0.8405925601909707,
+    "median_mean_dice": 0.9010548529215865,
     "representative": {
-      "image_id": "ISIC_0015227",
-      "mean_dice": 0.8406277522515094
+      "image_id": "ISIC_0015381",
+      "mean_dice": 0.9010207925503644
     },
     "hard": {
       "image_id": "ISIC_0036067",
-      "mean_dice": 0.35589985871173585,
+      "mean_dice": 0.2592332911589358,
       "empty_predictions": 0
     }
   },
   {
     "dataset": "chest",
     "n_common": 103,
-    "median_mean_dice": 0.8522899855210588,
+    "median_mean_dice": 0.9141100110073705,
     "representative": {
-      "image_id": "CHNCXR_0127_0",
-      "mean_dice": 0.8522899855210588
+      "image_id": "CHNCXR_0142_0",
+      "mean_dice": 0.9141100110073705
     },
     "hard": {
-      "image_id": "CHNCXR_0464_1",
-      "mean_dice": 0.7368595450142196,
+      "image_id": "CHNCXR_0178_0",
+      "mean_dice": 0.8086971859150933,
       "empty_predictions": 0
     }
   }

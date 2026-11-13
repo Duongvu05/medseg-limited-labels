@@ -74,6 +74,15 @@ Chest & 501 & 100 & 103 & 704 & 2 \\
 \subsection{Supervised segmentation}
 The scratch U-Net uses the same decoder structure as the transfer model. The pretrained U-Net replaces the randomly initialized encoder with a ResNet-34 encoder initialized from ImageNet. Both models receive only the image. The label fractions are 5, 10, 25, 50, and 100 percent where the 5 percent extension is included. The subsets are nested so a lower budget is contained in the next larger budget.
 
+Figure~\ref{fig:unet_architecture} shows the U-Net architecture.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{arch/unet_architecture.pdf}
+\caption{U-Net architecture. Feature-map dimensions are $C \times H \times W$. Dashed connections copy and concatenate encoder features with the decoder.}
+\label{fig:unet_architecture}
+\end{figure}
+
 \subsection{SAM tracks and prompt simulation}
 Frozen SAM uses the ViT-B image encoder, prompt encoder, and mask decoder without training. It is evaluated with a box, a point pair, and a noisy box. Adapted SAM trains the prompt encoder and mask decoder while keeping the image encoder frozen. The primary adapted condition is a noisy box at the same label fractions as the U-Net models. The S2 condition evaluates full-label adapted SAM with a box or point prompt.
 
@@ -91,66 +100,53 @@ The efficiency table records wall time, device, image count, and checkpoint size
 
 \begin{table}[t]
 \centering
-\caption{Full-label comparison on the three datasets. The best and second-best results per dataset are shown in \textbf{bold} and \underline{underlined}. U-Net tracks use the image only. SAM tracks receive prompts derived from the ground-truth mask.}
+\caption{Full-label comparison. The best and second-best results per dataset are in \textbf{bold} and \underline{underlined}. The U-Net models see only the image. SAM frozen is SAM ViT-B without any training. SAM adapted trains the prompt encoder and mask decoder of the same model. Both SAM models receive a box derived from the ground-truth mask with up to 10 percent jitter per side, so they are interactive upper bounds. Empty predictions receive a normalized HD95 of 1.0.}
 \label{tab:main}
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{llccc}
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{lccc}
 \toprule
-\multicolumn{5}{c}{\textbf{Kvasir-SEG}}\\
+\multicolumn{4}{c}{\textbf{Kvasir-SEG}}\\
 \midrule
-Method & Prompt & Dice$\uparrow$ & IoU$\uparrow$ & HD95$\downarrow$\\
+Method & Dice$\uparrow$ & IoU$\uparrow$ & HD95$\downarrow$\\
 \midrule
-U-Net scratch (U-S) & None & 0.738 & 0.623 & 0.134\\
-U-Net ImageNet (U-P) & None & \textbf{0.882} & \textbf{0.819} & n/a$^\dagger$\\
-SAM adapted (S1) & Noisy box & 0.871 & 0.780 & \underline{0.045}\\
-SAM adapted (S2) & Box & \underline{0.872} & \underline{0.788} & \textbf{0.042}\\
-SAM adapted (S2) & Point & 0.752 & 0.630 & 0.095\\
-SAM frozen (S0) & Box & 0.839 & 0.761 & 0.067\\
-SAM frozen (S0) & Noisy box & 0.833 & 0.754 & 0.068\\
-SAM frozen (S0) & Point & 0.519 & 0.426 & 0.211\\
+U-Net scratch & 0.738 & 0.623 & 0.134\\
+U-Net ImageNet & \textbf{0.882} & \textbf{0.819} & \underline{0.064}\\
+SAM frozen & 0.833 & 0.754 & 0.068\\
+SAM adapted & \underline{0.871} & \underline{0.780} & \textbf{0.045}\\
 \midrule
-\multicolumn{5}{c}{\textbf{ISIC 2018}}\\
+\multicolumn{4}{c}{\textbf{ISIC 2018}}\\
 \midrule
-Method & Prompt & Dice$\uparrow$ & IoU$\uparrow$ & HD95$\downarrow$\\
+Method & Dice$\uparrow$ & IoU$\uparrow$ & HD95$\downarrow$\\
 \midrule
-U-Net scratch (U-S) & None & 0.849 & 0.768 & 0.085\\
-U-Net ImageNet (U-P) & None & 0.883 & \underline{0.807} & 0.054\\
-SAM adapted (S1) & Noisy box & \underline{0.887} & 0.804 & \underline{0.048}\\
-SAM adapted (S2) & Box & \textbf{0.906} & \textbf{0.834} & \textbf{0.044}\\
-SAM adapted (S2) & Point & 0.812 & 0.699 & 0.075\\
-SAM frozen (S0) & Box & 0.883 & 0.801 & 0.058\\
-SAM frozen (S0) & Noisy box & 0.870 & 0.781 & 0.062\\
-SAM frozen (S0) & Point & 0.525 & 0.417 & 0.224\\
+U-Net scratch & 0.849 & 0.768 & 0.085\\
+U-Net ImageNet & \underline{0.883} & \textbf{0.807} & \underline{0.054}\\
+SAM frozen & 0.870 & 0.781 & 0.062\\
+SAM adapted & \textbf{0.887} & \underline{0.804} & \textbf{0.048}\\
 \midrule
-\multicolumn{5}{c}{\textbf{Chest X-ray (Montgomery + Shenzhen)}}\\
+\multicolumn{4}{c}{\textbf{Chest X-ray (Montgomery + Shenzhen)}}\\
 \midrule
-Method & Prompt & Dice$\uparrow$ & IoU$\uparrow$ & HD95$\downarrow$\\
+Method & Dice$\uparrow$ & IoU$\uparrow$ & HD95$\downarrow$\\
 \midrule
-U-Net scratch (U-S) & None & \underline{0.959} & \underline{0.923} & \underline{0.018}\\
-U-Net ImageNet (U-P) & None & \textbf{0.961} & \textbf{0.926} & \textbf{0.016}\\
-SAM adapted (S1) & Noisy box & 0.918 & 0.851 & 0.030\\
-SAM adapted (S2) & Box & 0.929 & 0.870 & 0.025\\
-SAM adapted (S2) & Point & 0.912 & 0.842 & 0.033\\
-SAM frozen (S0) & Box & 0.844 & 0.740 & 0.081\\
-SAM frozen (S0) & Noisy box & 0.795 & 0.669 & 0.097\\
-SAM frozen (S0) & Point & 0.497 & 0.343 & 0.238\\
+U-Net scratch & \underline{0.959} & \underline{0.923} & \underline{0.018}\\
+U-Net ImageNet & \textbf{0.961} & \textbf{0.926} & \textbf{0.016}\\
+SAM frozen & 0.795 & 0.669 & 0.097\\
+SAM adapted & 0.918 & 0.851 & 0.030\\
 \bottomrule
-\multicolumn{5}{l}{\footnotesize $^\dagger$Not finite because some predictions are empty.}\\
 \end{tabular}
 \end{table}
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=\textwidth]{inference_representative.pdf}
-\caption{Representative full-label predictions. Each row uses one test image, chosen as the image whose mean Dice over the eight tracks is closest to the dataset median. The ground truth is cyan and the prediction is red. Yellow dashed boxes and green (positive) or magenta (negative) points show the SAM prompts. The Dice of each panel is shown below it.}
+\includegraphics{inference_representative.pdf}
+\caption{Representative full-label predictions. Each row uses one test image, chosen as the image whose mean Dice over the four methods is closest to the dataset median. The ground truth is cyan and the prediction is red. Yellow dashed boxes show the noisy box given to both SAM models. The Dice of each panel is shown below it.}
 \label{fig:inference_rep}
 \end{figure*}
 
 \section{Results}
 \subsection{Main comparison}
-Table~\ref{tab:main} reports the full-label results, and Fig.~\ref{fig:inference_rep} shows the same representative test image for every track. The full-label results show a domain dependent ranking. The pretrained U-Net is strongest on Kvasir and chest among the automatic image-only models. Its Dice is 0.882 on Kvasir and 0.961 on chest. Adapted SAM with a noisy box is strongest among the primary automatic adapted rows on ISIC with Dice 0.887. On chest, adapted SAM with a noisy box reaches 0.918, below both U-Net rows. The S2 box prompt reaches 0.906 on ISIC and 0.929 on chest. The S2 point prompt reaches 0.812 on ISIC. These values use target-derived prompts and should not be read as automatic performance.
+Table~\ref{tab:main} reports the full-label results, and Fig.~\ref{fig:inference_rep} shows the same representative test image for every method. Among the image-only models, the pretrained U-Net is best on all three datasets, with Dice 0.882 on Kvasir, 0.883 on ISIC, and 0.961 on chest. Adapted SAM with a noisy box reaches 0.871, 0.887, and 0.918, so it is slightly ahead on ISIC but clearly behind on chest. Frozen SAM with the same noisy box reaches 0.833, 0.870, and 0.795 without any training. Both SAM models receive a box derived from the ground-truth mask, so their scores are interactive upper bounds rather than automatic performance.
 
-The Kvasir pretrained U-Net HD95 entry is not available in the main table because some predictions do not define a finite boundary distance. The Dice and IoU values remain available. This is a useful reminder that overlap metrics can hide empty or degenerate predictions. The failure files preserve the individual cases.
+HD95 is undefined when a prediction is empty, so we assign such cases the worst normalized value of 1.0 and average over the full test set. This only affects the pretrained U-Net on Kvasir, which returns an empty mask for 2 of the 134 test images. As a result, its HD95 of 0.064 is worse than that of adapted SAM even though its Dice is higher, which shows that overlap metrics alone can hide missed lesions.
 
 \subsection{Annotation efficiency}
 Figure~\ref{fig:curves} shows the Dice curves for all label fractions. The scratch U-Net improves from Dice 0.453 at 5 percent to 0.738 at 100 percent on Kvasir. The pretrained U-Net improves from 0.747 to 0.882. Adapted SAM with a noisy box improves from 0.790 to 0.871. On ISIC, scratch U-Net improves from 0.779 to 0.849, pretrained U-Net improves from 0.834 to 0.883, and adapted SAM improves from 0.833 to 0.887. On chest, pretrained U-Net is already at 0.951 at 5 percent and reaches 0.961 at full labels. The chest curve is therefore flatter than the Kvasir curve.
@@ -167,16 +163,14 @@ The 5 percent results are exploratory. They show that label fraction alone does 
 \end{figure*}
 
 \subsection{Prompt sensitivity and noise}
-Figure~\ref{fig:prompts} separates frozen SAM from adapted SAM. Frozen SAM with a box obtains Dice 0.839 on Kvasir, 0.883 on ISIC, and 0.844 on chest. Its point condition is much lower at 0.519, 0.525, and 0.497. The noisy-box condition is close to the box condition on Kvasir and ISIC but lower on chest. Adapted SAM with a full-label box reaches 0.872 on Kvasir, 0.906 on ISIC, and 0.929 on chest. The adapted point condition reaches 0.752 on Kvasir, 0.812 on ISIC, and 0.912 on chest. These prompts remain interactive upper bounds.
+Figure~\ref{fig:prompts} compares the three prompt types for frozen and adapted SAM. Frozen SAM with a box obtains Dice 0.839 on Kvasir, 0.883 on ISIC, and 0.844 on chest. Its point condition is much lower at 0.519, 0.525, and 0.497. The noisy-box condition is close to the box condition on Kvasir and ISIC but lower on chest. Adapted SAM with a full-label box reaches 0.872 on Kvasir, 0.906 on ISIC, and 0.929 on chest. The adapted point condition reaches 0.752 on Kvasir, 0.812 on ISIC, and 0.912 on chest. These prompts remain interactive upper bounds.
 
 The prompt-noise curves in Figure~\ref{fig:noise} show a progressive decline as box jitter increases. For frozen SAM on Kvasir, Dice changes from 0.839 at zero jitter to 0.789 at 20 percent jitter. ISIC changes from 0.883 to 0.832. Chest changes from 0.844 to 0.678. The larger chest decline suggests that the prompt boundary is important for the lung task under this simulator.
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=.31\textwidth]{prompt_sensitivity_kvasir.png}
-\includegraphics[width=.31\textwidth]{prompt_sensitivity_isic.png}
-\includegraphics[width=.31\textwidth]{prompt_sensitivity_chest.png}
-\caption{SAM prompt sensitivity. Frozen prompts and adapted full-label prompts are shown together.}
+\includegraphics[width=\textwidth]{prompt_comparison.pdf}
+\caption{Prompt comparison for SAM at full labels. Frozen SAM is never trained. Adapted SAM is trained and tested with the same prompt type. All prompts are derived from the ground-truth mask. The noisy box is the setting used in Table~\ref{tab:main}.}
 \label{fig:prompts}
 \end{figure*}
 
@@ -213,7 +207,7 @@ The paired tests support the descriptive differences in several families. For ex
 The efficiency table records the complete-run wall times and checkpoint sizes. The table is intended to show operational cost beside quality. It does not convert wall time into a clinical annotation cost. The prompt-based tracks also have a user interaction cost that is not represented by GPU time.
 
 \subsection{Failure cases and qualitative results}
-Figure~\ref{fig:failure} uses the fixed low-Dice and high-HD95 rule. It highlights cases that would be hidden by a pooled average. Figure~\ref{fig:qualitative} shows the hardest common test image of each dataset for all eight tracks. On Kvasir, a few stray ground-truth pixels near the image corner make the derived box cover most of the image, so frozen SAM with a box or noisy box drops to a Dice of 0.126 and 0.116. Adapted SAM still reaches 0.750 and 0.781 with the same boxes, and the U-Net tracks reach 0.755 and 0.845. The panels are descriptive and do not form a second metric.
+Figure~\ref{fig:failure} uses the fixed low-Dice and high-HD95 rule. It highlights cases that would be hidden by a pooled average. Figure~\ref{fig:qualitative} shows the hardest common test image of each dataset for all four methods. On Kvasir, the pretrained U-Net returns an empty mask and the scratch U-Net reaches only 0.042, while both SAM models exceed 0.87 because the box already localizes the polyp. On ISIC, the faint lesion next to a hair line is hard for every model, and adapted SAM is the best at 0.655. The panels are descriptive and do not form a second metric.
 
 \begin{figure}[t]
 \centering
@@ -224,8 +218,8 @@ Figure~\ref{fig:failure} uses the fixed low-Dice and high-HD95 rule. It highligh
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=\textwidth]{inference_hard.pdf}
-\caption{Hard full-label case. Each row uses the test image with the lowest mean Dice over the eight tracks. Colors follow Fig.~\ref{fig:inference_rep}.}
+\includegraphics{inference_hard.pdf}
+\caption{Hard full-label case. Each row uses the test image with the lowest mean Dice over the four methods. Colors follow Fig.~\ref{fig:inference_rep}.}
 \label{fig:qualitative}
 \end{figure*}
 
