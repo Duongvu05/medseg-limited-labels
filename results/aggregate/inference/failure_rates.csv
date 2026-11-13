@@ -1,0 +1,13 @@
+dataset,model,n_test,n_fail,n_empty
+kvasir,unet_scratch,134,6,0
+kvasir,unet_pretrained,134,3,2
+kvasir,sam_frozen,134,4,0
+kvasir,sam_adapted,134,0,0
+isic,unet_scratch,1000,10,0
+isic,unet_pretrained,1000,1,0
+isic,sam_frozen,1000,6,0
+isic,sam_adapted,1000,2,0
+chest,unet_scratch,103,0,0
+chest,unet_pretrained,103,0,0
+chest,sam_frozen,103,0,0
+chest,sam_adapted,103,0,0
