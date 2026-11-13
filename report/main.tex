@@ -44,32 +44,6 @@ U-Net \cite{ronneberger2015unet} was designed specifically for biomedical images
 \subsection{SAM in Medical Image Segmentation}
 SAM \cite{kirillov2023sam} reframes segmentation as a promptable task. It couples a Vision Transformer \cite{dosovitskiy2021vit} image encoder, pretrained with masked autoencoding, with a prompt encoder for points, boxes, and masks and a lightweight mask decoder. Trained on the SA-1B dataset of 11 million images and more than one billion masks, it transfers remarkably well to unseen natural images, which quickly prompted researchers to test it on medical data. Large benchmark studies \cite{mazurowski2023samstudy,huang2024sammedical} showed that its zero-shot performance varies widely across modalities and targets, with box prompts consistently outperforming point prompts and low-contrast or weakly bounded objects remaining difficult. Efforts to close this domain gap follow two main directions. The first fine-tunes SAM on large medical corpora. MedSAM \cite{ma2024medsam} fine-tunes the image encoder and mask decoder on more than one million image-mask pairs from ten modalities using box prompts, and SAM-Med2D \cite{cheng2023sammed2d} extends this approach to about 4.6 million images and 19.7 million masks with box, point, and mask prompts. The second direction keeps most of SAM frozen and trains only a small number of added parameters, as in Medical SAM Adapter \cite{wu2025msa}, which inserts lightweight adapters into the image encoder, and SAMed \cite{zhang2023samed}, which applies low-rank adaptation to the encoder while fine-tuning the decoder. Although these works show that SAM can be adapted with modest compute, they are usually trained on full datasets and evaluated with prompts derived from the ground truth. As a result, it remains unclear how an adapted SAM scales with the number of available masks and how it compares with a pretrained U-Net under identical splits. Our study addresses this gap by adapting only the prompt encoder and mask decoder of a generic SAM ViT-B under the same nested label fractions as the U-Net baselines, while treating ground-truth prompts as an explicit interactive upper bound.
 
-\section{Datasets and Preprocessing}
-% Prose temporarily removed at user request. Remove \iffalse and \fi to restore.
-\iffalse
-The audited dataset contains 5,398 image mask pairs. Kvasir has 1,000 pairs with 704 training pairs, 162 validation pairs, and 134 test pairs. ISIC has 3,694 pairs with 2,594 training pairs, 100 validation pairs, and 1,000 test pairs. Chest has 704 pairs with 501 training pairs, 100 validation pairs, and 103 test pairs. The chest collection contains 138 Montgomery pairs and 566 Shenzhen pairs. These values are copied from the aggregated audit files.
-
-The split manifest is frozen before model training. ISIC uses its supplied train, validation, and test hints. Other images are assigned by a deterministic hash order. Chest splits retain site identity. The main test unit is an image. No test image is used to select a checkpoint or tune a prompt policy.
-
-Each image is converted to RGB and placed into a 512 by 512 canvas with aspect ratio preserved. Bilinear interpolation is used for images. Nearest-neighbor interpolation is used for masks. The original shape and placement metadata are saved with every cached pair. Predictions are mapped back to the original image size before metric calculation. Training uses horizontal flips and small affine perturbations. Brightness and contrast changes are applied to the non-chest images.
-\fi
-
-\begin{table}[t]
-\centering
-\caption{Audited dataset composition from \texttt{dataset\_audit.csv}.}
-\label{tab:datasets}
-\resizebox{\columnwidth}{!}{%
-\begin{tabular}{lrrrrr}
-\toprule
-Dataset & Train & Val. & Test & Total & Sites \\
-\midrule
-Kvasir & 704 & 162 & 134 & 1000 & kvasir \\
-ISIC & 2594 & 100 & 1000 & 3694 & isic \\
-Chest & 501 & 100 & 103 & 704 & 2 \\
-\bottomrule
-\end{tabular}}
-\end{table}
-
 \section{Methods}
 \subsection{Supervised segmentation}
 The scratch U-Net uses the same decoder structure as the transfer model. The pretrained U-Net replaces the randomly initialized encoder with a ResNet-34 encoder initialized from ImageNet. Both models receive only the image. The label fractions are 5, 10, 25, 50, and 100 percent where the 5 percent extension is included. The subsets are nested so a lower budget is contained in the next larger budget.
