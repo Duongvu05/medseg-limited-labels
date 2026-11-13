@@ -137,35 +137,12 @@ SAM adapted & 0.918 & 0.851 & 0.030\\
 
 \subsection{Main Results}
 
-\begin{table}[t]
+\begin{figure}[t]
 \centering
-\caption{Annotation efficiency. Mean test Dice for each share of labeled training images. The best result per column and dataset is in \textbf{bold}. SAM adapted receives the noisy box.}
-\label{tab:efficiency}
-\setlength{\tabcolsep}{4.5pt}
-\begin{tabular}{lccccc}
-\toprule
-Method & 5\% & 10\% & 25\% & 50\% & 100\%\\
-\midrule
-\multicolumn{6}{c}{\textbf{Kvasir-SEG}}\\
-\midrule
-U-Net scratch & 0.453 & 0.444 & 0.543 & 0.664 & 0.738\\
-U-Net ImageNet & 0.747 & \textbf{0.791} & \textbf{0.832} & \textbf{0.864} & \textbf{0.882}\\
-SAM adapted & \textbf{0.790} & 0.785 & 0.810 & 0.843 & 0.871\\
-\midrule
-\multicolumn{6}{c}{\textbf{ISIC 2018}}\\
-\midrule
-U-Net scratch & 0.779 & 0.795 & 0.816 & 0.820 & 0.849\\
-U-Net ImageNet & \textbf{0.834} & \textbf{0.868} & \textbf{0.876} & \textbf{0.879} & 0.883\\
-SAM adapted & 0.833 & 0.846 & 0.862 & 0.849 & \textbf{0.887}\\
-\midrule
-\multicolumn{6}{c}{\textbf{Chest X-ray}}\\
-\midrule
-U-Net scratch & 0.935 & 0.927 & 0.947 & 0.958 & 0.959\\
-U-Net ImageNet & \textbf{0.951} & \textbf{0.957} & \textbf{0.959} & \textbf{0.959} & \textbf{0.961}\\
-SAM adapted & 0.877 & 0.884 & 0.905 & 0.910 & 0.918\\
-\bottomrule
-\end{tabular}
-\end{table}
+\includegraphics[width=\columnwidth]{label_curves.pdf}
+\caption{Annotation efficiency. Mean test Dice against the share of labeled training images. SAM frozen uses no labels and is shown at 0 percent as a reference. Both SAM models receive the noisy box.}
+\label{fig:efficiency}
+\end{figure}
 
 \begin{table}[t]
 \centering
@@ -227,7 +204,7 @@ U-Net ImageNet $-$ SAM adapted & +0.043 & [+0.035, +0.051] & $<$0.001\\
 
 \textbf{Full-label benchmark.} Table~\ref{tab:main} compares the four methods when all training labels are available, and Fig.~\ref{fig:inference_rep} shows a representative test image for each method. Among the image-only models, U-Net ImageNet is the best on all three datasets, with Dice scores of 0.882 on Kvasir, 0.883 on ISIC, and 0.961 on chest X-ray. SAM adapted reaches 0.871, 0.887, and 0.918, so it is on par with U-Net ImageNet for polyps and skin lesions but clearly behind it for lungs. SAM frozen reaches 0.833, 0.870, and 0.795 without any training. Since both SAM models receive a box derived from the ground-truth mask, their scores should be read as interactive upper bounds rather than automatic performance. HD95 adds a useful nuance on Kvasir, where U-Net ImageNet returns an empty mask for 2 of the 134 test images, so its HD95 of 0.064 is worse than the 0.045 of SAM adapted even though its Dice is higher.
 
-\textbf{Annotation efficiency.} To measure how much labeled data each method needs, we retrain the three trainable methods on nested subsets with 5, 10, 25, 50, and 100 percent of the training images, so that every smaller subset is contained in the next larger one, while the validation and test sets stay fixed. Table~\ref{tab:efficiency} reports the resulting Dice scores. Pretraining matters most when labels are scarce. With 10 percent of the Kvasir labels, U-Net ImageNet and SAM adapted reach 0.791 and 0.785, whereas U-Net scratch reaches only 0.444. On the chest set, U-Net ImageNet already reaches 0.951 with 5 percent of the labels, only 0.010 below its full-label score. On Kvasir, SAM adapted starts higher but gains less from additional labels, rising from 0.790 to 0.871 while U-Net ImageNet rises from 0.747 to 0.882. This suggests that the box prompt already supplies much of the localization information that extra masks would otherwise provide.
+\textbf{Annotation efficiency.} To measure how much labeled data each method needs, we retrain the three trainable methods on nested subsets with 5, 10, 25, 50, and 100 percent of the training images, so that every smaller subset is contained in the next larger one, while the validation and test sets stay fixed. Fig.~\ref{fig:efficiency} reports the resulting Dice scores. Pretraining matters most when labels are scarce. With 10 percent of the Kvasir labels, U-Net ImageNet and SAM adapted reach 0.791 and 0.785, whereas U-Net scratch reaches only 0.444. On the chest set, U-Net ImageNet already reaches 0.951 with 5 percent of the labels, only 0.010 below its full-label score. On Kvasir, SAM adapted starts higher but gains less from additional labels, rising from 0.790 to 0.871 while U-Net ImageNet rises from 0.747 to 0.882. This suggests that the box prompt already supplies much of the localization information that extra masks would otherwise provide.
 
 \textbf{Cross-site transfer.} Table~\ref{tab:cross} trains U-Net ImageNet on one chest site and tests it on the test images of the other site, and compares it with the same model trained on both sites. Training on Montgomery and testing on Shenzhen gives a Dice of 0.937, compared with 0.956 for the model trained on both sites. Training on Shenzhen and testing on Montgomery gives 0.963, compared with 0.978. The drop of 0.015 to 0.019 Dice shows a measurable site effect, although the two sites also differ in the number of training images.
 
@@ -235,7 +212,7 @@ U-Net ImageNet $-$ SAM adapted & +0.043 & [+0.035, +0.051] & $<$0.001\\
 
 \subsection{Ablation Studies}
 
-\textbf{Pretrained backbone.} Comparing U-Net scratch with U-Net ImageNet in Table~\ref{tab:efficiency} shows the value of a pretrained backbone. Because the two models also differ in their decoders, this comparison measures the combined effect of the pretrained ResNet-34 backbone rather than initialization alone. The gain is largest for the hardest target and the smallest label budgets. On Kvasir, it reaches 0.294 Dice at 5 percent and 0.347 at 10 percent, but shrinks to 0.144 at full labels. On ISIC, it falls from 0.055 at 5 percent to 0.034 at full labels, and on the chest set it is only 0.016 at 5 percent and 0.002 at full labels.
+\textbf{Pretrained backbone.} Comparing U-Net scratch with U-Net ImageNet in Fig.~\ref{fig:efficiency} shows the value of a pretrained backbone. Because the two models also differ in their decoders, this comparison measures the combined effect of the pretrained ResNet-34 backbone rather than initialization alone. The gain is largest for the hardest target and the smallest label budgets. On Kvasir, it reaches 0.294 Dice at 5 percent and 0.347 at 10 percent, but shrinks to 0.144 at full labels. On ISIC, it falls from 0.055 at 5 percent to 0.034 at full labels, and on the chest set it is only 0.016 at 5 percent and 0.002 at full labels.
 
 \textbf{Prompt type and prompt noise.} Figure~\ref{fig:prompts}(a) compares the three prompt types at full labels. A box is far more informative than a point. Frozen SAM with a box reaches 0.839, 0.883, and 0.844 on Kvasir, ISIC, and chest, while a point pair gives only 0.519, 0.525, and 0.497. Figure~\ref{fig:prompts}(b) shows how frozen SAM degrades as the box becomes less precise. Moving each side by up to 20 percent lowers Dice from 0.839 to 0.789 on Kvasir, from 0.883 to 0.832 on ISIC, and from 0.844 to 0.678 on chest. The chest set is the most sensitive, because a single box around both lungs also covers the region between them, which frozen SAM tends to include in its mask, as Fig.~\ref{fig:inference_rep} shows.
 
