@@ -1,0 +1,44 @@
+[
+  {
+    "dataset": "kvasir",
+    "n_common": 134,
+    "median_mean_dice": 0.8075685410483495,
+    "representative": {
+      "image_id": "train_sample_144",
+      "mean_dice": 0.8083466320326883
+    },
+    "hard": {
+      "image_id": "train_sample_739",
+      "mean_dice": 0.4758412204741147,
+      "empty_predictions": 0
+    }
+  },
+  {
+    "dataset": "isic",
+    "n_common": 1000,
+    "median_mean_dice": 0.8405925601909707,
+    "representative": {
+      "image_id": "ISIC_0015227",
+      "mean_dice": 0.8406277522515094
+    },
+    "hard": {
+      "image_id": "ISIC_0036067",
+      "mean_dice": 0.35589985871173585,
+      "empty_predictions": 0
+    }
+  },
+  {
+    "dataset": "chest",
+    "n_common": 103,
+    "median_mean_dice": 0.8522899855210588,
+    "representative": {
+      "image_id": "CHNCXR_0127_0",
+      "mean_dice": 0.8522899855210588
+    },
+    "hard": {
+      "image_id": "CHNCXR_0464_1",
+      "mean_dice": 0.7368595450142196,
+      "empty_predictions": 0
+    }
+  }
+]
