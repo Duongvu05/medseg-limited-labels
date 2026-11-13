@@ -67,7 +67,7 @@ These challenges raise three research questions. (1) \emph{How quickly does each
 \begin{itemize}
   \item We provide a matched comparison of a U-Net trained from scratch, a U-Net with an ImageNet-pretrained ResNet-34 encoder, and a SAM ViT-B with an adapted decoder under one protocol. The models are trained with nested label fractions from 10 to 100 percent and a 5 percent stress test, which yields annotation-efficiency curves that answer RQ1.
   \item We evaluate a frozen SAM with box, point, and noisy-box prompts and with increasing levels of box jitter. Since these prompts are derived from the ground-truth mask, we report this track separately as an interactive upper bound, which answers RQ2.
-  \item We cover polyp segmentation on Kvasir-SEG \cite{jha2020kvasir}, skin lesion segmentation on ISIC 2018 \cite{codella2019isic}, and lung segmentation on the Montgomery and Shenzhen chest X-ray sets \cite{jaeger2014chest}, and we add a cross-site chest evaluation together with failure cases and qualitative examples, which answers RQ3.
+  \item We cover polyp segmentation on Kvasir-SEG \cite{jha2020kvasir}, skin lesion segmentation on ISIC 2018 \cite{codella2019isic}, and lung segmentation on the Montgomery and Shenzhen chest X-ray sets \cite{jaeger2014chest}, and we add a cross-site chest evaluation together with qualitative examples, which answers RQ3.
   \item We retain per-image results for paired permutation tests and bootstrap confidence intervals with Holm correction \cite{holm1979}, so that every reported difference can be checked and reproduced.
 \end{itemize}
 
@@ -120,43 +120,43 @@ We report Dice, intersection over union, and the 95th percentile Hausdorff dista
 
 \textbf{Datasets.} We evaluate all methods on three public binary segmentation datasets that cover different imaging domains. Kvasir-SEG \cite{jha2020kvasir} contains 1,000 colonoscopy frames with polyp masks, which we obtain from a public Hugging Face mirror. ISIC 2018 Task 1 \cite{codella2019isic} contains 3,694 dermoscopy images with skin lesion masks. The chest X-ray set combines the Montgomery and Shenzhen collections \cite{jaeger2014chest} and contains 704 radiographs with lung field masks, of which 138 come from Montgomery and 566 from Shenzhen. ISIC keeps its official split of 2,594 training, 100 validation, and 1,000 test images. Kvasir and the chest set are split at the image level in a ratio of roughly 70:15:15 using a deterministic hash of each image, and the chest split is drawn separately within each site. This yields 704, 162, and 134 images for Kvasir and 501, 100, and 103 images for the chest set.
 
-\textbf{Metrics.} We report the Dice similarity coefficient, the intersection over union (IoU), and the 95th percentile Hausdorff distance (HD95). HD95 is divided by the image diagonal so that values are comparable across datasets, and an empty prediction receives the worst value of 1.0. All metrics are computed per test image at the original resolution and then averaged. The best and second-best results are highlighted in bold and underlined, respectively. For paired comparisons between methods, we use a two-sided paired permutation test on per-image Dice and a paired bootstrap interval for the median difference, and we apply Holm correction \cite{holm1979} within each family of comparisons.
+\textbf{Metrics.} We report the Dice similarity coefficient, the intersection over union (IoU), and the 95th percentile Hausdorff distance (HD95). HD95 is divided by the image diagonal so that values are comparable across datasets, and an empty prediction receives the worst value of 1.0. All metrics are computed per test image at the original resolution and then averaged. The best and second-best results are highlighted in bold and underlined, respectively. For paired comparisons between methods, we use a two-sided paired permutation test on per-image Dice and a paired bootstrap interval for the mean difference, and we apply Holm correction \cite{holm1979} within each family of comparisons.
 
 \textbf{Implementation Details.} All experiments are implemented in PyTorch on a single NVIDIA A100 GPU with 40 GB of memory, and every run uses the same random seed of 17. U-Net ImageNet is built with the segmentation\_models\_pytorch library, and both SAM variants start from the official ViT-B checkpoint \cite{kirillov2023sam}. For the U-Net models, each image is resized to 512 by 512 pixels with its aspect ratio preserved and zero padding added, and each prediction is mapped back to the original size before evaluation. SAM uses its own preprocessing, which resizes the longer side to 1,024 pixels. The U-Net models are trained with AdamW, a learning rate of $10^{-3}$ for U-Net scratch and $3\times10^{-4}$ for U-Net ImageNet, a weight decay of $10^{-4}$, a batch size of 16, and mixed precision. Training lasts at most 100 epochs and stops early when the validation Dice has not improved for 15 epochs. Training images are augmented with random horizontal flipping, rotations of up to 10 degrees, and scaling between 0.9 and 1.1, and the polyp and skin images also receive small brightness and contrast changes. For SAM adapted, the image encoder stays frozen and its embeddings are computed once, while the prompt encoder and mask decoder are trained with AdamW at a learning rate of $10^{-4}$ and a weight decay of $10^{-4}$ for at most 50 epochs with a patience of 10. All trained models minimize the sum of binary cross-entropy and Dice loss, the checkpoint with the best validation Dice is used for testing, and predictions are thresholded at 0.5.
 
 \begin{table}[t]
 \centering
-\caption{Full-label comparison. The best and second-best results per dataset are in \textbf{bold} and \underline{underlined}. The U-Net models see only the image. SAM frozen is SAM ViT-B without any training. SAM adapted trains the prompt encoder and mask decoder of the same model. Both SAM models receive a box derived from the ground-truth mask with up to 10 percent jitter per side, so they are interactive upper bounds. Empty predictions receive a normalized HD95 of 1.0.}
+\caption{Full-label comparison. The best and second-best results per dataset are in \textbf{bold} and \underline{underlined}. The U-Net models see only the image. SAM frozen is SAM ViT-B without any training. SAM adapted trains the prompt encoder and mask decoder of the same model. Both SAM models receive a box derived from the ground-truth mask with up to 10 percent jitter per side, so they are interactive upper bounds. Empty is the share of test images with an empty prediction, and such images receive a normalized HD95 of 1.0.}
 \label{tab:main}
-\setlength{\tabcolsep}{6pt}
-\begin{tabular}{lccc}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lcccc}
 \toprule
-\multicolumn{4}{c}{\textbf{Kvasir-SEG}}\\
+\multicolumn{5}{c}{\textbf{Kvasir-SEG}}\\
 \midrule
-Method & Dice$\uparrow$ & IoU$\uparrow$ & HD95$\downarrow$\\
+Method & Dice$\uparrow$ & IoU$\uparrow$ & HD95$\downarrow$ & Empty$\downarrow$\\
 \midrule
-U-Net scratch & 0.738 & 0.623 & 0.134\\
-U-Net ImageNet & \textbf{0.882} & \textbf{0.819} & \underline{0.064}\\
-SAM frozen & 0.833 & 0.754 & 0.068\\
-SAM adapted & \underline{0.871} & \underline{0.780} & \textbf{0.045}\\
+U-Net scratch & 0.738 & 0.623 & 0.134 & 0.0\%\\
+U-Net ImageNet & \textbf{0.882} & \textbf{0.819} & \underline{0.064} & 1.5\%\\
+SAM frozen & 0.833 & 0.754 & 0.068 & 0.0\%\\
+SAM adapted & \underline{0.871} & \underline{0.780} & \textbf{0.045} & 0.0\%\\
 \midrule
-\multicolumn{4}{c}{\textbf{ISIC 2018}}\\
+\multicolumn{5}{c}{\textbf{ISIC 2018}}\\
 \midrule
-Method & Dice$\uparrow$ & IoU$\uparrow$ & HD95$\downarrow$\\
+Method & Dice$\uparrow$ & IoU$\uparrow$ & HD95$\downarrow$ & Empty$\downarrow$\\
 \midrule
-U-Net scratch & 0.849 & 0.768 & 0.085\\
-U-Net ImageNet & \underline{0.883} & \textbf{0.807} & \underline{0.054}\\
-SAM frozen & 0.870 & 0.781 & 0.062\\
-SAM adapted & \textbf{0.887} & \underline{0.804} & \textbf{0.048}\\
+U-Net scratch & 0.849 & 0.768 & 0.085 & 0.0\%\\
+U-Net ImageNet & \underline{0.883} & \textbf{0.807} & \underline{0.054} & 0.0\%\\
+SAM frozen & 0.870 & 0.781 & 0.062 & 0.0\%\\
+SAM adapted & \textbf{0.887} & \underline{0.804} & \textbf{0.048} & 0.0\%\\
 \midrule
-\multicolumn{4}{c}{\textbf{Chest X-ray (Montgomery + Shenzhen)}}\\
+\multicolumn{5}{c}{\textbf{Chest X-ray (Montgomery + Shenzhen)}}\\
 \midrule
-Method & Dice$\uparrow$ & IoU$\uparrow$ & HD95$\downarrow$\\
+Method & Dice$\uparrow$ & IoU$\uparrow$ & HD95$\downarrow$ & Empty$\downarrow$\\
 \midrule
-U-Net scratch & \underline{0.959} & \underline{0.923} & \underline{0.018}\\
-U-Net ImageNet & \textbf{0.961} & \textbf{0.926} & \textbf{0.016}\\
-SAM frozen & 0.795 & 0.669 & 0.097\\
-SAM adapted & 0.918 & 0.851 & 0.030\\
+U-Net scratch & \underline{0.959} & \underline{0.923} & \underline{0.018} & 0.0\%\\
+U-Net ImageNet & \textbf{0.961} & \textbf{0.926} & \textbf{0.016} & 0.0\%\\
+SAM frozen & 0.795 & 0.669 & 0.097 & 0.0\%\\
+SAM adapted & 0.918 & 0.851 & 0.030 & 0.0\%\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -184,15 +184,15 @@ SAM adapted & 0.918 & 0.851 & 0.030\\
 \caption{Cross-site transfer on chest X-rays with U-Net ImageNet. Each model is tested on the test images of the target site. Cross-site models are trained for a fixed 30 epochs on the other site.}
 \label{tab:cross}
 \setlength{\tabcolsep}{4.5pt}
-\begin{tabular}{llccc}
+\begin{tabular}{llcc}
 \toprule
-Train & Test & Dice$\uparrow$ & IoU$\uparrow$ & HD95$\downarrow$\\
+Train & Test & Dice$\uparrow$ & HD95$\downarrow$\\
 \midrule
-Montgomery & Shenzhen & 0.937 & 0.884 & 0.034\\
-Both sites & Shenzhen & \textbf{0.956} & \textbf{0.918} & \textbf{0.018}\\
+Montgomery & Shenzhen & 0.937 & 0.034\\
+Both sites & Shenzhen & \textbf{0.956} & \textbf{0.018}\\
 \midrule
-Shenzhen & Montgomery & 0.963 & 0.929 & 0.013\\
-Both sites & Montgomery & \textbf{0.978} & \textbf{0.958} & \textbf{0.008}\\
+Shenzhen & Montgomery & 0.963 & 0.013\\
+Both sites & Montgomery & \textbf{0.978} & \textbf{0.008}\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -274,7 +274,7 @@ The cross-site result adds a second caution. Both directions are strong in overl
 The statistical analysis is useful for paired uncertainty but cannot solve the single-seed limitation. The bootstrap interval treats test images as the resampling unit. It does not represent the variability caused by a different initialization or a different training order. Holm correction limits family-wise overstatement within each prespecified dataset and fraction group, but it does not turn a small benchmark into clinical evidence.
 
 \section{Conclusion}
-We evaluated U-Net and promptable SAM models under limited mask labels across three medical image domains. The pretrained U-Net is strongest in several automatic full-label comparisons. Adapted SAM is competitive on ISIC and benefits from a spatial prompt. Frozen SAM is highly sensitive to prompt type and box noise. The results support annotation-efficiency curves and explicit prompt provenance as necessary parts of a fair comparison. The final aggregate includes all 78 queued runs.
+We evaluated U-Net and promptable SAM models under limited mask labels across three medical image domains. The pretrained U-Net is strongest in several automatic full-label comparisons. Adapted SAM is competitive on ISIC and benefits from a spatial prompt. Frozen SAM is highly sensitive to prompt type and box noise. The results support annotation-efficiency curves and explicit prompt provenance as necessary parts of a fair comparison.
 
 \bibliographystyle{IEEEtran}
 \bibliography{refs}
