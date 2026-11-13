@@ -5,13 +5,17 @@
 \usepackage{amsmath}
 \usepackage{url}
 \usepackage{xcolor}
+\usepackage[T5,T1]{fontenc}
+\usepackage[utf8]{inputenc}
+% Vietnamese names need the T5 encoding. The rest of the paper stays in T1.
+\newcommand{\vn}{\fontencoding{T5}\selectfont}
 \graphicspath{{figures/}}
 
 \title{Annotation Efficiency in Medical Image Segmentation with U-Net and Promptable SAM}
 
-\author{\IEEEauthorblockN{Course Project Team}
-\IEEEauthorblockA{Computer Vision Course\\
-Division of work to be completed by the team}}
+\author{\IEEEauthorblockN{\vn Vũ Ngọc Dương, Trần Minh Đức, Nghiêm Trà My,\\
+\vn Trần Tuấn Anh, Vũ Tuấn Đạt, Nguyễn Hoàng}
+\IEEEauthorblockA{Computer Vision Course Project}}
 
 \begin{document}
 \maketitle
