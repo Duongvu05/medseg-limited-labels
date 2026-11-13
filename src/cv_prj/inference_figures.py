@@ -88,7 +88,7 @@ def _resize(array: np.ndarray, scale: float, nearest: bool) -> np.ndarray:
     return np.asarray(Image.fromarray(array).resize(size, mode))
 
 
-def draw(kind: str, selections: list[dict], output: Path) -> None:
+def draw(kind: str, selections: list[dict], output: Path, single_column: bool = False) -> None:
     import matplotlib
 
     matplotlib.use("Agg")
@@ -99,7 +99,12 @@ def draw(kind: str, selections: list[dict], output: Path) -> None:
     # shrunk when placed with width=\textwidth. Serif fonts match the paper body.
     plt.rcParams.update({"font.family": "serif", "font.serif": ["Times New Roman", "Times", "Nimbus Roman", "STIXGeneral", "DejaVu Serif"], "mathtext.fontset": "stix"})
     columns = ["Ground truth"] + [label for _, label, _ in TRACKS]
-    figure, axes = plt.subplots(len(DATASETS), len(columns), figsize=(5.4, 3.0))
+    # A single-column IEEE figure is 3.5 in wide. Titles wrap to two lines there.
+    size = (3.5, 2.55) if single_column else (5.4, 3.0)
+    title_size, dice_size = (7, 6.5) if single_column else (8, 7.5)
+    if single_column:
+        columns = [column.replace(" ", "\n", 1) for column in columns]
+    figure, axes = plt.subplots(len(DATASETS), len(columns), figsize=size)
     for row_index, ((dataset, name), selection) in enumerate(zip(DATASETS, selections)):
         image_id = selection[kind]["image_id"]
         test_rows = load_manifest(dataset, "test")
@@ -117,7 +122,7 @@ def draw(kind: str, selections: list[dict], output: Path) -> None:
             if column_index == 0:
                 _, target = _prediction(TRACKS[0][0].format(d=dataset), image_id)
                 axis.contour(_resize(target, scale, True), levels=[0.5], colors="cyan", linewidths=0.6)
-                axis.set_ylabel(name, fontsize=8)
+                axis.set_ylabel(name, fontsize=title_size)
             else:
                 pattern, label, prompt_kind = TRACKS[column_index - 1]
                 run_id = pattern.format(d=dataset)
@@ -133,12 +138,12 @@ def draw(kind: str, selections: list[dict], output: Path) -> None:
                     else:
                         for (x, y), positive in zip(prompt["points"], prompt["labels"]):
                             axis.plot(x * scale, y * scale, marker="o", markersize=2.5, markeredgecolor="black", markeredgewidth=0.3, color="lime" if positive else "magenta")
-                axis.set_xlabel(f"Dice {dice_tables[run_id][image_id]:.3f}", fontsize=7.5, labelpad=1)
+                axis.set_xlabel(f"Dice {dice_tables[run_id][image_id]:.3f}", fontsize=dice_size, labelpad=1)
             # Keep every panel on the image extent so prompts near the border do not widen the axes.
             axis.set_xlim(-0.5, small.shape[1] - 0.5)
             axis.set_ylim(small.shape[0] - 0.5, -0.5)
             if row_index == 0:
-                axis.set_title(column, fontsize=8, pad=2)
+                axis.set_title(column, fontsize=title_size, pad=2)
     figure.tight_layout(pad=0.1, w_pad=0.1, h_pad=0.2)
     output.parent.mkdir(parents=True, exist_ok=True)
     figure.savefig(output.with_suffix(".pdf"), bbox_inches="tight")
@@ -189,7 +194,7 @@ def main() -> None:
         writer.writerows(table)
     (out / "inference_selection.json").write_text(json.dumps(selections, indent=2))
     draw("representative", selections, out / "inference_representative")
-    draw("hard", selections, out / "inference_hard")
+    draw("hard", selections, out / "inference_hard", single_column=True)
     print(json.dumps(selections, indent=2))
 
 
