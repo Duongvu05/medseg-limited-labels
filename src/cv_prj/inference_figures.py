@@ -193,7 +193,7 @@ def main() -> None:
         writer.writeheader()
         writer.writerows(table)
     (out / "inference_selection.json").write_text(json.dumps(selections, indent=2))
-    draw("representative", selections, out / "inference_representative")
+    draw("representative", selections, out / "inference_representative", single_column=True)
     draw("hard", selections, out / "inference_hard", single_column=True)
     print(json.dumps(selections, indent=2))
 
