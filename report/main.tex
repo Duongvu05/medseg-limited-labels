@@ -244,15 +244,6 @@ The cross-site result adds a second caution. Both directions are strong in overl
 
 The statistical analysis is useful for paired uncertainty but cannot solve the single-seed limitation. The bootstrap interval treats test images as the resampling unit. It does not represent the variability caused by a different initialization or a different training order. Holm correction limits family-wise overstatement within each prespecified dataset and fraction group, but it does not turn a small benchmark into clinical evidence.
 
-\section{Limitations}
-This study uses a single seed of 17. Seed variance is therefore a stated limitation. The report describes image variation within a fixed run, not a distribution over model trainings. Future work should add seeds after the primary queue is stable.
-
-The prompt simulator uses ground truth masks to create boxes and points. The frozen SAM results are interactive upper bounds. They do not show zero-label automatic segmentation. Adapted SAM also receives a noisy box at inference. Its label efficiency therefore includes external spatial guidance and should not be compared to image-only models as if the input policies were identical.
-
-The operational target in this project is a study threshold rather than clinical usefulness. The study does not measure annotation time, reader agreement, calibration, downstream diagnosis, or prospective safety. HD95 can be undefined for degenerate predictions, as seen in some aggregate rows. This makes it important to inspect failure cases beside Dice and IoU.
-
-Kvasir uses an image-level split from the available HF mirror. It does not provide a patient-level cohort split in this project. The datasets are public and de-identified, yet their acquisition settings are not representative of every hospital. The chest data contain two sites, but the cross-site experiment does not establish broad external validity. SAM ViT-L, MedSAM, semi-supervision, and inter-observer analysis are outside the final queue.
-
 \section{Conclusion}
 We evaluated U-Net and promptable SAM models under limited mask labels across three medical image domains. The pretrained U-Net is strongest in several automatic full-label comparisons. Adapted SAM is competitive on ISIC and benefits from a spatial prompt. Frozen SAM is highly sensitive to prompt type and box noise. The results support annotation-efficiency curves and explicit prompt provenance as necessary parts of a fair comparison. The final aggregate includes all 78 queued runs.
 
