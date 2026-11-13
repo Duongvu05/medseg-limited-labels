@@ -162,37 +162,37 @@ We report Dice, intersection over union, and the 95th percentile Hausdorff dista
 
 \begin{table}[t]
 \centering
-\caption{Full-label comparison. The best and second-best results per dataset are in \textbf{bold} and \underline{underlined}. The U-Net models see only the image. SAM frozen is SAM ViT-B without any training. SAM adapted trains the prompt encoder and mask decoder of the same model. Both SAM models receive a box derived from the ground-truth mask with up to 10 percent jitter per side, so they are interactive upper bounds. Empty is the share of test images with an empty prediction, and such images receive a normalized HD95 of 1.0.}
+\caption{Full-label comparison. The best and second-best results per dataset are in \textbf{bold} and \underline{underlined}. The U-Net models see only the image. SAM frozen is SAM ViT-B without any training. SAM adapted trains the prompt encoder and mask decoder of the same model. Both SAM models receive a box derived from the ground-truth mask with up to 10 percent jitter per side, so they are interactive upper bounds. Empty predictions receive a normalized HD95 of 1.0.}
 \label{tab:main}
-\setlength{\tabcolsep}{5pt}
-\begin{tabular}{lcccc}
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{lccc}
 \toprule
-\multicolumn{5}{c}{\textbf{Kvasir-SEG}}\\
+\multicolumn{4}{c}{\textbf{Kvasir-SEG}}\\
 \midrule
-Method & Dice$\uparrow$ & IoU$\uparrow$ & HD95$\downarrow$ & Empty$\downarrow$\\
+Method & Dice$\uparrow$ & IoU$\uparrow$ & HD95$\downarrow$\\
 \midrule
-U-Net scratch & 0.738 & 0.623 & 0.134 & 0.0\%\\
-U-Net ImageNet & \textbf{0.882} & \textbf{0.819} & \underline{0.064} & 1.5\%\\
-SAM frozen & 0.833 & 0.754 & 0.068 & 0.0\%\\
-SAM adapted & \underline{0.871} & \underline{0.780} & \textbf{0.045} & 0.0\%\\
+U-Net scratch & 0.738 & 0.623 & 0.134\\
+U-Net ImageNet & \textbf{0.882} & \textbf{0.819} & \underline{0.064}\\
+SAM frozen & 0.833 & 0.754 & 0.068\\
+SAM adapted & \underline{0.871} & \underline{0.780} & \textbf{0.045}\\
 \midrule
-\multicolumn{5}{c}{\textbf{ISIC 2018}}\\
+\multicolumn{4}{c}{\textbf{ISIC 2018}}\\
 \midrule
-Method & Dice$\uparrow$ & IoU$\uparrow$ & HD95$\downarrow$ & Empty$\downarrow$\\
+Method & Dice$\uparrow$ & IoU$\uparrow$ & HD95$\downarrow$\\
 \midrule
-U-Net scratch & 0.849 & 0.768 & 0.085 & 0.0\%\\
-U-Net ImageNet & \underline{0.883} & \textbf{0.807} & \underline{0.054} & 0.0\%\\
-SAM frozen & 0.870 & 0.781 & 0.062 & 0.0\%\\
-SAM adapted & \textbf{0.887} & \underline{0.804} & \textbf{0.048} & 0.0\%\\
+U-Net scratch & 0.849 & 0.768 & 0.085\\
+U-Net ImageNet & \underline{0.883} & \textbf{0.807} & \underline{0.054}\\
+SAM frozen & 0.870 & 0.781 & 0.062\\
+SAM adapted & \textbf{0.887} & \underline{0.804} & \textbf{0.048}\\
 \midrule
-\multicolumn{5}{c}{\textbf{Chest X-ray (Montgomery + Shenzhen)}}\\
+\multicolumn{4}{c}{\textbf{Chest X-ray (Montgomery + Shenzhen)}}\\
 \midrule
-Method & Dice$\uparrow$ & IoU$\uparrow$ & HD95$\downarrow$ & Empty$\downarrow$\\
+Method & Dice$\uparrow$ & IoU$\uparrow$ & HD95$\downarrow$\\
 \midrule
-U-Net scratch & \underline{0.959} & \underline{0.923} & \underline{0.018} & 0.0\%\\
-U-Net ImageNet & \textbf{0.961} & \textbf{0.926} & \textbf{0.016} & 0.0\%\\
-SAM frozen & 0.795 & 0.669 & 0.097 & 0.0\%\\
-SAM adapted & 0.918 & 0.851 & 0.030 & 0.0\%\\
+U-Net scratch & \underline{0.959} & \underline{0.923} & \underline{0.018}\\
+U-Net ImageNet & \textbf{0.961} & \textbf{0.926} & \textbf{0.016}\\
+SAM frozen & 0.795 & 0.669 & 0.097\\
+SAM adapted & 0.918 & 0.851 & 0.030\\
 \bottomrule
 \end{tabular}
 \end{table}
