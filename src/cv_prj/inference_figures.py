@@ -1,0 +1,158 @@
+"""Paired inference figures for the main results table.
+
+Design from the project lead (Codex). Each figure has one row per dataset and one
+column per full-label track. Every column shows the same test image. The image is
+chosen by a fixed rule before any visual inspection.
+
+- representative: the common test image whose mean Dice over all tracks is closest
+  to the dataset median of that mean.
+- hard: the common test image with the lowest mean Dice. Ties go to the image with
+  more empty predictions, then to the smaller image_id.
+
+GT contour is cyan, prediction contour is red. SAM boxes are yellow dashed. Positive
+points are green and negative points are magenta. Prompts are recomputed with the
+same rule as evaluation, prompt_from_mask(target, kind, 17 + test_index, 0.10).
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+from .common import RUN_ROOT, safe_name
+from .data import load_manifest
+from .models import prompt_from_mask
+
+SEED = 17
+DATASETS = [("kvasir", "Kvasir-SEG"), ("isic", "ISIC 2018"), ("chest", "Chest X-ray")]
+TRACKS = [
+    ("US__{d}__f100__pnone__s17", "U-S", None),
+    ("UP__{d}__f100__pnone__s17", "U-P", None),
+    ("S1__{d}__f100__pnoisy_box__s17", "S1 noisy box", "noisy_box"),
+    ("S2__{d}__f100__pbox__s17", "S2 box", "box"),
+    ("S2__{d}__f100__ppoint__s17", "S2 point", "point"),
+    ("S0__{d}__f0__pbox__s17", "S0 box", "box"),
+    ("S0__{d}__f0__pnoisy_box__s17", "S0 noisy box", "noisy_box"),
+    ("S0__{d}__f0__ppoint__s17", "S0 point", "point"),
+]
+MAX_SIDE = 384
+
+
+def _test_dice(run_id: str) -> dict[str, float]:
+    path = RUN_ROOT / "results" / run_id / "metrics_per_image.csv"
+    values = {}
+    with path.open() as handle:
+        for row in csv.DictReader(handle):
+            if row.get("split", "test") == "test":
+                values[row["image_id"]] = float(row["dice"])
+    return values
+
+
+def _prediction(run_id: str, image_id: str) -> tuple[np.ndarray, np.ndarray]:
+    data = np.load(RUN_ROOT / "results" / run_id / "predictions" / f"{safe_name(image_id)}.npz")
+    return data["prediction"].astype(bool), data["target"].astype(bool)
+
+
+def select(dataset: str) -> dict:
+    runs = [pattern.format(d=dataset) for pattern, _, _ in TRACKS]
+    tables = [_test_dice(run_id) for run_id in runs]
+    common = sorted(set.intersection(*(set(table) for table in tables)))
+    mean = {image_id: float(np.mean([table[image_id] for table in tables])) for image_id in common}
+    median = float(np.median(list(mean.values())))
+    representative = min(common, key=lambda image_id: (abs(mean[image_id] - median), image_id))
+
+    def empties(image_id: str) -> int:
+        return sum(int(not _prediction(run_id, image_id)[0].any()) for run_id in runs)
+
+    lowest = min(mean.values())
+    tied = [image_id for image_id in common if mean[image_id] <= lowest + 1e-12]
+    hard = sorted(tied, key=lambda image_id: (-empties(image_id), image_id))[0]
+    return {
+        "dataset": dataset,
+        "n_common": len(common),
+        "median_mean_dice": median,
+        "representative": {"image_id": representative, "mean_dice": mean[representative]},
+        "hard": {"image_id": hard, "mean_dice": mean[hard], "empty_predictions": empties(hard)},
+    }
+
+
+def _resize(array: np.ndarray, scale: float, nearest: bool) -> np.ndarray:
+    height, width = array.shape[:2]
+    size = (max(1, round(width * scale)), max(1, round(height * scale)))
+    mode = Image.NEAREST if nearest else Image.BILINEAR
+    if array.dtype == bool:
+        return np.asarray(Image.fromarray(array.astype(np.uint8) * 255).resize(size, mode)) > 127
+    return np.asarray(Image.fromarray(array).resize(size, mode))
+
+
+def draw(kind: str, selections: list[dict], output: Path) -> None:
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.patches import Rectangle
+
+    columns = ["Image + GT"] + [label for _, label, _ in TRACKS]
+    figure, axes = plt.subplots(len(DATASETS), len(columns), figsize=(1.75 * len(columns), 1.9 * len(DATASETS)))
+    for row_index, ((dataset, name), selection) in enumerate(zip(DATASETS, selections)):
+        image_id = selection[kind]["image_id"]
+        test_rows = load_manifest(dataset, "test")
+        test_index = next(index for index, row in enumerate(test_rows) if row["image_id"] == image_id)
+        manifest_row = test_rows[test_index]
+        image = np.asarray(Image.open(manifest_row["image_path"]).convert("RGB"))
+        scale = min(1.0, MAX_SIDE / max(image.shape[:2]))
+        small = _resize(image, scale, nearest=False)
+        dice_tables = {pattern.format(d=dataset): _test_dice(pattern.format(d=dataset)) for pattern, _, _ in TRACKS}
+        for column_index, column in enumerate(columns):
+            axis = axes[row_index, column_index]
+            axis.imshow(small)
+            axis.set_xticks([])
+            axis.set_yticks([])
+            if column_index == 0:
+                _, target = _prediction(TRACKS[0][0].format(d=dataset), image_id)
+                axis.contour(_resize(target, scale, True), levels=[0.5], colors="cyan", linewidths=1.0)
+                axis.set_ylabel(name, fontsize=9)
+            else:
+                pattern, label, prompt_kind = TRACKS[column_index - 1]
+                run_id = pattern.format(d=dataset)
+                prediction, target = _prediction(run_id, image_id)
+                axis.contour(_resize(target, scale, True), levels=[0.5], colors="cyan", linewidths=1.0)
+                if prediction.any():
+                    axis.contour(_resize(prediction, scale, True), levels=[0.5], colors="red", linewidths=1.0)
+                if prompt_kind is not None:
+                    prompt = prompt_from_mask(target, prompt_kind, SEED + test_index, 0.10)
+                    if "box" in prompt:
+                        x0, y0, x1, y1 = (float(v) * scale for v in prompt["box"])
+                        axis.add_patch(Rectangle((x0, y0), x1 - x0, y1 - y0, fill=False, edgecolor="yellow", linestyle="--", linewidth=1.0))
+                    else:
+                        for (x, y), positive in zip(prompt["points"], prompt["labels"]):
+                            axis.plot(x * scale, y * scale, marker="o", markersize=4, markeredgecolor="black", markeredgewidth=0.5, color="lime" if positive else "magenta")
+                axis.set_xlabel(f"Dice {dice_tables[run_id][image_id]:.3f}", fontsize=7, labelpad=1)
+            if row_index == 0:
+                axis.set_title(column, fontsize=8)
+    figure.tight_layout(pad=0.3, w_pad=0.2, h_pad=0.4)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    figure.savefig(output.with_suffix(".pdf"), bbox_inches="tight")
+    figure.savefig(output.with_suffix(".png"), dpi=220, bbox_inches="tight")
+    plt.close(figure)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--out", default=str(RUN_ROOT / "aggregate" / "inference"))
+    args = parser.parse_args()
+    out = Path(args.out)
+    selections = [select(dataset) for dataset, _ in DATASETS]
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "inference_selection.json").write_text(json.dumps(selections, indent=2))
+    draw("representative", selections, out / "inference_representative")
+    draw("hard", selections, out / "inference_hard")
+    print(json.dumps(selections, indent=2))
+
+
+if __name__ == "__main__":
+    main()
