@@ -99,8 +99,8 @@ def draw(kind: str, selections: list[dict], output: Path) -> None:
     # Draw at the printed size of an IEEE two-column figure* (7.16 in) so text is not
     # shrunk when placed with width=\textwidth. Serif fonts match the paper body.
     plt.rcParams.update({"font.family": "serif", "font.serif": ["Times New Roman", "Times", "Nimbus Roman", "STIXGeneral", "DejaVu Serif"], "mathtext.fontset": "stix"})
-    columns = ["Image + GT"] + [label.replace(" noisy box", "\nnoisy box") for _, label, _ in TRACKS]
-    figure, axes = plt.subplots(len(DATASETS), len(columns), figsize=(7.16, 3.35))
+    columns = ["Image + GT"] + [label for _, label, _ in TRACKS]
+    figure, axes = plt.subplots(len(DATASETS), len(columns), figsize=(7.16, 3.0))
     for row_index, ((dataset, name), selection) in enumerate(zip(DATASETS, selections)):
         image_id = selection[kind]["image_id"]
         test_rows = load_manifest(dataset, "test")
@@ -118,7 +118,7 @@ def draw(kind: str, selections: list[dict], output: Path) -> None:
             if column_index == 0:
                 _, target = _prediction(TRACKS[0][0].format(d=dataset), image_id)
                 axis.contour(_resize(target, scale, True), levels=[0.5], colors="cyan", linewidths=0.6)
-                axis.set_ylabel(name.replace(" X-ray", "\nX-ray"), fontsize=8)
+                axis.set_ylabel(name, fontsize=8)
             else:
                 pattern, label, prompt_kind = TRACKS[column_index - 1]
                 run_id = pattern.format(d=dataset)
