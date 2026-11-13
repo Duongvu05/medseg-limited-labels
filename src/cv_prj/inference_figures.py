@@ -4,7 +4,7 @@ Design from the project lead (Codex). Each figure has one row per dataset and on
 column per full-label track. Every column shows the same test image. The image is
 chosen by a fixed rule before any visual inspection.
 
-- representative: the common test image whose mean Dice over all tracks is closest
+- representative: the common test image whose mean Dice over the four model tracks is closest
   to the dataset median of that mean.
 - hard: the common test image with the lowest mean Dice. Ties go to the image with
   more empty predictions, then to the smaller image_id.
@@ -30,15 +30,14 @@ from .models import prompt_from_mask
 SEED = 17
 DATASETS = [("kvasir", "Kvasir-SEG"), ("isic", "ISIC 2018"), ("chest", "Chest X-ray")]
 TRACKS = [
-    ("US__{d}__f100__pnone__s17", "U-S", None),
-    ("UP__{d}__f100__pnone__s17", "U-P", None),
-    ("S1__{d}__f100__pnoisy_box__s17", "S1 noisy box", "noisy_box"),
-    ("S2__{d}__f100__pbox__s17", "S2 box", "box"),
-    ("S2__{d}__f100__ppoint__s17", "S2 point", "point"),
-    ("S0__{d}__f0__pbox__s17", "S0 box", "box"),
-    ("S0__{d}__f0__pnoisy_box__s17", "S0 noisy box", "noisy_box"),
-    ("S0__{d}__f0__ppoint__s17", "S0 point", "point"),
+    ("US__{d}__f100__pnone__s17", "U-Net scratch", None),
+    ("UP__{d}__f100__pnone__s17", "U-Net ImageNet", None),
+    ("S0__{d}__f0__pnoisy_box__s17", "SAM frozen", "noisy_box"),
+    ("S1__{d}__f100__pnoisy_box__s17", "SAM adapted", "noisy_box"),
 ]
+# Empty predictions have no boundary. They get the worst normalized HD95 (the image
+# diagonal, 1.0) so that every mean uses the full test set.
+EMPTY_HD95 = 1.0
 MAX_SIDE = 384
 
 
@@ -100,7 +99,7 @@ def draw(kind: str, selections: list[dict], output: Path) -> None:
     # shrunk when placed with width=\textwidth. Serif fonts match the paper body.
     plt.rcParams.update({"font.family": "serif", "font.serif": ["Times New Roman", "Times", "Nimbus Roman", "STIXGeneral", "DejaVu Serif"], "mathtext.fontset": "stix"})
     columns = ["Ground truth"] + [label for _, label, _ in TRACKS]
-    figure, axes = plt.subplots(len(DATASETS), len(columns), figsize=(7.16, 3.0))
+    figure, axes = plt.subplots(len(DATASETS), len(columns), figsize=(5.4, 3.0))
     for row_index, ((dataset, name), selection) in enumerate(zip(DATASETS, selections)):
         image_id = selection[kind]["image_id"]
         test_rows = load_manifest(dataset, "test")
@@ -147,6 +146,35 @@ def draw(kind: str, selections: list[dict], output: Path) -> None:
     plt.close(figure)
 
 
+def compact_table() -> list[dict]:
+    rows = []
+    for dataset, _ in DATASETS:
+        for pattern, label, prompt in TRACKS:
+            run_id = pattern.format(d=dataset)
+            with (RUN_ROOT / "results" / run_id / "metrics_per_image.csv").open() as handle:
+                values = [row for row in csv.DictReader(handle) if row.get("split", "test") == "test"]
+            hd95 = []
+            empty = 0
+            for row in values:
+                value = float(row["hd95_norm"])
+                if float(row.get("pred_empty", 0) or 0) > 0 or not np.isfinite(value):
+                    empty += 1
+                    value = EMPTY_HD95
+                hd95.append(value)
+            rows.append({
+                "dataset": dataset,
+                "method": label,
+                "prompt": prompt or "none",
+                "run_id": run_id,
+                "n_test": len(values),
+                "n_empty": empty,
+                "dice": float(np.mean([float(row["dice"]) for row in values])),
+                "iou": float(np.mean([float(row["iou"]) for row in values])),
+                "hd95_norm": float(np.mean(hd95)),
+            })
+    return rows
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", default=str(RUN_ROOT / "aggregate" / "inference"))
@@ -154,6 +182,11 @@ def main() -> None:
     out = Path(args.out)
     selections = [select(dataset) for dataset, _ in DATASETS]
     out.mkdir(parents=True, exist_ok=True)
+    table = compact_table()
+    with (out / "main_table_compact.csv").open("w", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(table[0]))
+        writer.writeheader()
+        writer.writerows(table)
     (out / "inference_selection.json").write_text(json.dumps(selections, indent=2))
     draw("representative", selections, out / "inference_representative")
     draw("hard", selections, out / "inference_hard")
