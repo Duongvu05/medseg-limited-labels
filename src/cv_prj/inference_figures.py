@@ -96,8 +96,11 @@ def draw(kind: str, selections: list[dict], output: Path) -> None:
     import matplotlib.pyplot as plt
     from matplotlib.patches import Rectangle
 
-    columns = ["Image + GT"] + [label for _, label, _ in TRACKS]
-    figure, axes = plt.subplots(len(DATASETS), len(columns), figsize=(1.75 * len(columns), 1.9 * len(DATASETS)))
+    # Draw at the printed size of an IEEE two-column figure* (7.16 in) so text is not
+    # shrunk when placed with width=\textwidth. Serif fonts match the paper body.
+    plt.rcParams.update({"font.family": "serif", "font.serif": ["Times New Roman", "Times", "Nimbus Roman", "STIXGeneral", "DejaVu Serif"], "mathtext.fontset": "stix"})
+    columns = ["Image + GT"] + [label.replace(" noisy box", "\nnoisy box") for _, label, _ in TRACKS]
+    figure, axes = plt.subplots(len(DATASETS), len(columns), figsize=(7.16, 3.35))
     for row_index, ((dataset, name), selection) in enumerate(zip(DATASETS, selections)):
         image_id = selection[kind]["image_id"]
         test_rows = load_manifest(dataset, "test")
@@ -114,33 +117,33 @@ def draw(kind: str, selections: list[dict], output: Path) -> None:
             axis.set_yticks([])
             if column_index == 0:
                 _, target = _prediction(TRACKS[0][0].format(d=dataset), image_id)
-                axis.contour(_resize(target, scale, True), levels=[0.5], colors="cyan", linewidths=1.0)
-                axis.set_ylabel(name, fontsize=9)
+                axis.contour(_resize(target, scale, True), levels=[0.5], colors="cyan", linewidths=0.6)
+                axis.set_ylabel(name.replace(" X-ray", "\nX-ray"), fontsize=8)
             else:
                 pattern, label, prompt_kind = TRACKS[column_index - 1]
                 run_id = pattern.format(d=dataset)
                 prediction, target = _prediction(run_id, image_id)
-                axis.contour(_resize(target, scale, True), levels=[0.5], colors="cyan", linewidths=1.0)
+                axis.contour(_resize(target, scale, True), levels=[0.5], colors="cyan", linewidths=0.6)
                 if prediction.any():
-                    axis.contour(_resize(prediction, scale, True), levels=[0.5], colors="red", linewidths=1.0)
+                    axis.contour(_resize(prediction, scale, True), levels=[0.5], colors="red", linewidths=0.6)
                 if prompt_kind is not None:
                     prompt = prompt_from_mask(target, prompt_kind, SEED + test_index, 0.10)
                     if "box" in prompt:
                         x0, y0, x1, y1 = (float(v) * scale for v in prompt["box"])
-                        axis.add_patch(Rectangle((x0, y0), x1 - x0, y1 - y0, fill=False, edgecolor="yellow", linestyle="--", linewidth=1.0))
+                        axis.add_patch(Rectangle((x0, y0), x1 - x0, y1 - y0, fill=False, edgecolor="yellow", linestyle="--", linewidth=0.6))
                     else:
                         for (x, y), positive in zip(prompt["points"], prompt["labels"]):
-                            axis.plot(x * scale, y * scale, marker="o", markersize=4, markeredgecolor="black", markeredgewidth=0.5, color="lime" if positive else "magenta")
-                axis.set_xlabel(f"Dice {dice_tables[run_id][image_id]:.3f}", fontsize=7, labelpad=1)
+                            axis.plot(x * scale, y * scale, marker="o", markersize=2.5, markeredgecolor="black", markeredgewidth=0.3, color="lime" if positive else "magenta")
+                axis.set_xlabel(f"Dice {dice_tables[run_id][image_id]:.3f}", fontsize=7.5, labelpad=1)
             # Keep every panel on the image extent so prompts near the border do not widen the axes.
             axis.set_xlim(-0.5, small.shape[1] - 0.5)
             axis.set_ylim(small.shape[0] - 0.5, -0.5)
             if row_index == 0:
-                axis.set_title(column, fontsize=8)
-    figure.tight_layout(pad=0.3, w_pad=0.2, h_pad=0.4)
+                axis.set_title(column, fontsize=8, pad=2)
+    figure.tight_layout(pad=0.1, w_pad=0.1, h_pad=0.2)
     output.parent.mkdir(parents=True, exist_ok=True)
     figure.savefig(output.with_suffix(".pdf"), bbox_inches="tight")
-    figure.savefig(output.with_suffix(".png"), dpi=220, bbox_inches="tight")
+    figure.savefig(output.with_suffix(".png"), dpi=300, bbox_inches="tight")
     plt.close(figure)
 
 
