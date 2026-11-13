@@ -61,7 +61,7 @@ Medical image segmentation delineates anatomical structures or lesions at the pi
 
 Deep learning has since become the dominant paradigm. Fully convolutional networks \cite{long2015fcn} first showed that a network can be trained end to end to predict a dense label map. U-Net \cite{ronneberger2015unet} refined this idea with a symmetric encoder-decoder and skip connections, which combine coarse semantic context with the fine spatial detail needed for accurate boundaries. This design proved so effective that well-configured U-Net variants still match or outperform more complex architectures across many modalities \cite{isensee2021nnunet}. Its strength, however, comes from learning every filter from the target data, which makes it dependent on the number of annotated masks. Two strategies are widely used to reduce this dependence. The first is transfer learning, where the encoder is initialized with ImageNet weights \cite{he2016resnet} and then fine-tuned on the target task. Generic low-level filters such as edge and texture detectors give the network a better starting point, which speeds up convergence and tends to help most when the labeled set is small \cite{tajbakhsh2016finetune}. The decoder, however, is still trained from scratch and must learn the target shapes from the available masks. The second strategy builds on promptable foundation models such as the Segment Anything Model (SAM) \cite{kirillov2023sam}. SAM pairs a large Vision Transformer image encoder with a lightweight prompt encoder and mask decoder, and it was trained on more than one billion masks. Given a box or a point, it can segment an object it has never seen, which turns segmentation into an interactive task and makes it possible to adapt only the small decoder with few labels. MedSAM \cite{ma2024medsam} pushes this idea further by fine-tuning SAM on more than one million medical image-mask pairs.
 
-Despite this progress, these approaches face three challenges when annotation is scarce. First, supervised networks remain data hungry. Every mask requires an expert to trace the structure, inspect its boundary, and resolve ambiguous pixels, and this effort is repeated for every image and every target. Second, both ImageNet transfer and SAM rely on features learned from natural photographs. Their benefit for medical images is not uniform \cite{raghu2019transfusion}, and the zero-shot accuracy of SAM varies widely across modalities and prompt types \cite{mazurowski2023samstudy}. Its performance also depends on prompts that must come from a user at test time, so the quality of those prompts becomes part of the method. Third, these model families are usually evaluated on different datasets, splits, and label budgets, often at a single label budget and without paired statistical tests. As a result, it is difficult to decide which family to choose when only a few masks are available.
+Despite this progress, these approaches face three challenges when annotation is scarce. \textbf{First}, supervised networks remain data hungry. Every mask requires an expert to trace the structure, inspect its boundary, and resolve ambiguous pixels, and this effort is repeated for every image and every target. \textbf{Second}, both ImageNet transfer and SAM rely on features learned from natural photographs. Their benefit for medical images is not uniform \cite{raghu2019transfusion}, and the zero-shot accuracy of SAM varies widely across modalities and prompt types \cite{mazurowski2023samstudy}. Its performance also depends on prompts that must come from a user at test time, so the quality of those prompts becomes part of the method. \textbf{Third}, these model families are usually evaluated on different datasets, splits, and label budgets, often at a single label budget and without paired statistical tests. As a result, it is difficult to decide which family to choose when only a few masks are available.
 
 These challenges raise three research questions. (1) \emph{How quickly does each model family approach its full-data performance as the fraction of labeled images decreases?} (2) \emph{How sensitive is a promptable foundation model to the type and quality of its prompts?} (3) \emph{Do these trends hold across imaging domains and acquisition sites?} This study addresses the questions above by making the following contributions.
 \begin{itemize}
@@ -80,10 +80,23 @@ U-Net \cite{ronneberger2015unet} was designed specifically for biomedical images
 SAM \cite{kirillov2023sam} reframes segmentation as a promptable task. It couples a Vision Transformer \cite{dosovitskiy2021vit} image encoder, pretrained with masked autoencoding, with a prompt encoder for points, boxes, and masks and a lightweight mask decoder. Trained on the SA-1B dataset of 11 million images and more than one billion masks, it transfers remarkably well to unseen natural images, which quickly prompted researchers to test it on medical data. Large benchmark studies \cite{mazurowski2023samstudy,huang2024sammedical} showed that its zero-shot performance varies widely across modalities and targets, with box prompts consistently outperforming point prompts and low-contrast or weakly bounded objects remaining difficult. Efforts to close this domain gap follow two main directions. The first fine-tunes SAM on large medical corpora. MedSAM \cite{ma2024medsam} fine-tunes the image encoder and mask decoder on more than one million image-mask pairs from ten modalities using box prompts, and SAM-Med2D \cite{cheng2023sammed2d} extends this approach to about 4.6 million images and 19.7 million masks with box, point, and mask prompts. The second direction keeps most of SAM frozen and trains only a small number of added parameters, as in Medical SAM Adapter \cite{wu2025msa}, which inserts lightweight adapters into the image encoder, and SAMed \cite{zhang2023samed}, which applies low-rank adaptation to the encoder while fine-tuning the decoder. Although these works show that SAM can be adapted with modest compute, they are usually trained on full datasets and evaluated with prompts derived from the ground truth. As a result, it remains unclear how an adapted SAM scales with the number of available masks and how it compares with a pretrained U-Net under identical splits. Our study addresses this gap by adapting only the prompt encoder and mask decoder of a generic SAM ViT-B under the same nested label fractions as the U-Net baselines, while treating ground-truth prompts as an explicit interactive upper bound.
 
 \section{Methods}
-\subsection{Supervised segmentation}
-The scratch U-Net uses the same decoder structure as the transfer model. The pretrained U-Net replaces the randomly initialized encoder with a ResNet-34 encoder initialized from ImageNet. Both models receive only the image. The label fractions are 5, 10, 25, 50, and 100 percent where the 5 percent extension is included. The subsets are nested so a lower budget is contained in the next larger budget.
+Our pipeline compares image-only supervised segmentation with prompt-guided segmentation under limited annotation budgets. We evaluate scratch U-Net, ImageNet-pretrained U-Net, frozen SAM, and adapted SAM. U-Net predicts a foreground mask from the image alone, whereas SAM also receives a spatial prompt indicating the target location. The trainable models use 5\%, 10\%, 25\%, 50\%, and 100\% of the training labels. These subsets are nested, so each smaller subset is contained in the next larger subset. Validation and test partitions remain fixed across annotation budgets.
 
-Figure~\ref{fig:unet_architecture} shows the U-Net architecture.
+Each model produces a foreground probability $p_i$ for pixel $i$. We convert it into a binary prediction $\hat{y}_i$ using a threshold of 0.5:
+\begin{equation}
+\hat{y}_i =
+\begin{cases}
+1, & p_i \geq 0.5,\\
+0, & p_i < 0.5.
+\end{cases}
+\end{equation}
+
+\subsection{U-Net: Image-Only Segmentation}
+U-Net combines contextual features from an encoder with spatial detail recovered by a decoder. The encoder progressively reduces image resolution while extracting higher-level features. At each resolution level, the decoder upsamples its features and concatenates them with features from the corresponding encoder level through a skip connection. This design helps recover fine details in the predicted mask \cite{ronneberger2015unet}.
+
+The scratch U-Net has five resolution levels with 32, 64, 128, 256, and 512 channels. Each block contains two $3\times3$ convolutions, each followed by batch normalization and ReLU. Downsampling uses $2\times2$ max pooling, and upsampling uses $2\times2$ transposed convolutions. A final $1\times1$ convolution produces foreground logits. All parameters are randomly initialized. Fig.~\ref{fig:unet_architecture} shows this architecture.
+
+The pretrained model uses a ResNet-34 encoder initialized with ImageNet weights and a U-Net decoder \cite{he2016resnet}. It therefore begins with visual features learned before training on the segmentation task. Both U-Net models receive only the input image and do not use point or box prompts.
 
 \begin{figure*}[t]
 \centering
@@ -92,12 +105,16 @@ Figure~\ref{fig:unet_architecture} shows the U-Net architecture.
 \label{fig:unet_architecture}
 \end{figure*}
 
-\subsection{SAM tracks and prompt simulation}
-Frozen SAM uses the ViT-B image encoder, prompt encoder, and mask decoder without training. It is evaluated with a box, a point pair, and a noisy box. Adapted SAM trains the prompt encoder and mask decoder while keeping the image encoder frozen. The primary adapted condition is a noisy box at the same label fractions as the U-Net models. The S2 condition evaluates full-label adapted SAM with a box or point prompt.
+\subsection{SAM: Prompt-Guided Segmentation}
+SAM combines an image encoder, a prompt encoder, and a mask decoder to predict a mask for a specified image region \cite{kirillov2023sam}. We use the ViT-B image encoder to extract image features \cite{dosovitskiy2021vit}. The prompt encoder represents spatial inputs, such as points or a bounding box, and a two-way transformer in the mask decoder combines the prompt representation with the image features to produce mask predictions.
 
-The prompt simulator samples the positive point inside the target mask and the negative point outside it. A box prompt is the target bounding box. The noisy box perturbs each side by a fixed fraction and clips the result to the image. The point and box are generated from the mask for both training and evaluation. This design simulates an interaction and gives SAM information that the U-Net models do not receive. It is therefore reported as an interactive upper bound.
+We evaluate frozen and adapted SAM. Frozen SAM keeps the image encoder, prompt encoder, and mask decoder fixed. It is tested with a box, a positive--negative point pair, or a noisy box. When SAM returns multiple candidate masks, we select the one with the highest predicted IoU score. Fig.~\ref{fig:sam_frozen_architecture} shows the frozen SAM configuration.
 
-Figures~\ref{fig:sam_frozen_architecture} and~\ref{fig:sam_adapted_architecture} show the frozen and adapted SAM tracks, respectively.
+Adapted SAM freezes the image encoder and trains the prompt encoder and mask decoder. Its primary condition uses noisy-box prompts at the same annotation budgets as U-Net. The S2 condition evaluates the full-label adapted model using a box or a point-pair prompt. Fig.~\ref{fig:sam_adapted_architecture} illustrates the adapted configuration and its trainable components.
+
+Prompts are generated from the reference mask. A box prompt is the tight bounding box around the target. A point-pair prompt contains one randomly sampled point inside the target and one outside it. For a noisy box, each horizontal boundary is perturbed by up to 10\% of the box width, and each vertical boundary by up to 10\% of its height. The resulting coordinates are clipped to the image boundaries.
+
+Because prompts are derived from reference masks during both training and evaluation, SAM receives target-location information that is not provided to U-Net. We therefore report these prompt-guided results as simulated interactive upper bounds.
 
 \begin{figure*}[t]
 \centering
@@ -112,6 +129,24 @@ Figures~\ref{fig:sam_frozen_architecture} and~\ref{fig:sam_adapted_architecture}
 \caption{Adapted SAM (ViT-B). The image encoder remains frozen while the prompt encoder and mask decoder are trainable. This diagram shows the primary noisy-box condition. The displayed IoU score is illustrative.}
 \label{fig:sam_adapted_architecture}
 \end{figure*}
+
+\subsection{Training Loss}
+The trainable models are optimized using the sum of binary cross-entropy (BCE) and soft Dice loss:
+\begin{equation}
+\mathcal{L}=\mathcal{L}_{\mathrm{BCE}}+\mathcal{L}_{\mathrm{Dice}}.
+\end{equation}
+For an image with $N$ pixels, $p_i$ is the predicted foreground probability at pixel $i$, and $y_i$ is its reference label ($1$ for foreground and $0$ for background). BCE measures pixel-wise prediction error:
+\begin{equation}
+\mathcal{L}_{\mathrm{BCE}}=-\frac{1}{N}\sum_{i=1}^{N}
+\left[y_i\log p_i+(1-y_i)\log(1-p_i)\right].
+\end{equation}
+Soft Dice loss measures overlap between the predicted foreground and the reference mask:
+\begin{equation}
+\mathcal{L}_{\mathrm{Dice}}=1-
+\frac{2\sum_{i=1}^{N}p_i y_i+1}
+{\sum_{i=1}^{N}p_i+\sum_{i=1}^{N}y_i+1}.
+\end{equation}
+The constant 1 smooths the Dice calculation. The two loss terms have equal weight and are averaged across images in each batch. For adapted SAM, the reference mask is resized to the decoder output resolution using nearest-neighbor interpolation before computing the loss. Frozen SAM is not trained.
 
 \subsection{Metrics}
 We report Dice, intersection over union, and the 95th percentile Hausdorff distance. HD95 is reported in pixels and after normalization by the image diagonal in the per-image metrics. We also retain average symmetric surface distance, sensitivity, precision, empty prediction rate, and per-image prediction arrays. Means and standard deviations are computed over test images within each completed run. Because the study has one seed, the standard deviation in the main table describes image variation rather than seed variation.
