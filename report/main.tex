@@ -134,66 +134,115 @@ SAM adapted & 0.918 & 0.851 & 0.030\\
 \end{figure}
 
 \section{Results}
-\subsection{Main comparison}
-Table~\ref{tab:main} reports the full-label results, and Fig.~\ref{fig:inference_rep} shows the same representative test image for every method. Among the image-only models, the pretrained U-Net is best on all three datasets, with Dice 0.882 on Kvasir, 0.883 on ISIC, and 0.961 on chest. Adapted SAM with a noisy box reaches 0.871, 0.887, and 0.918, so it is slightly ahead on ISIC but clearly behind on chest. Frozen SAM with the same noisy box reaches 0.833, 0.870, and 0.795 without any training. Both SAM models receive a box derived from the ground-truth mask, so their scores are interactive upper bounds rather than automatic performance.
 
-HD95 is undefined when a prediction is empty, so we assign such cases the worst normalized value of 1.0 and average over the full test set. This only affects the pretrained U-Net on Kvasir, which returns an empty mask for 2 of the 134 test images. As a result, its HD95 of 0.064 is worse than that of adapted SAM even though its Dice is higher, which shows that overlap metrics alone can hide missed lesions.
-
-\subsection{Annotation efficiency}
-Figure~\ref{fig:curves} shows the Dice curves for all label fractions. The scratch U-Net improves from Dice 0.453 at 5 percent to 0.738 at 100 percent on Kvasir. The pretrained U-Net improves from 0.747 to 0.882. Adapted SAM with a noisy box improves from 0.790 to 0.871. On ISIC, scratch U-Net improves from 0.779 to 0.849, pretrained U-Net improves from 0.834 to 0.883, and adapted SAM improves from 0.833 to 0.887. On chest, pretrained U-Net is already at 0.951 at 5 percent and reaches 0.961 at full labels. The chest curve is therefore flatter than the Kvasir curve.
-
-The 5 percent results are exploratory. They show that label fraction alone does not determine performance. Chest has a smaller test set than ISIC, and the appearance of the lung masks is more regular. The 5 percent adapted SAM row reaches 0.877 on chest, 0.833 on ISIC, and 0.790 on Kvasir. These values are useful for describing the observed curves, not for claiming clinical sufficiency.
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\columnwidth]{label_curves.pdf}
-\caption{Annotation efficiency. Mean test Dice against the share of labeled training images. SAM frozen uses no labels and is shown at 0 percent. Both SAM models receive the noisy box.}
-\label{fig:curves}
-\end{figure}
-
-\subsection{Prompt sensitivity and noise}
-Figure~\ref{fig:prompts} compares the three prompt types for frozen and adapted SAM. Frozen SAM with a box obtains Dice 0.839 on Kvasir, 0.883 on ISIC, and 0.844 on chest. Its point condition is much lower at 0.519, 0.525, and 0.497. The noisy-box condition is close to the box condition on Kvasir and ISIC but lower on chest. Adapted SAM with a full-label box reaches 0.872 on Kvasir, 0.906 on ISIC, and 0.929 on chest. The adapted point condition reaches 0.752 on Kvasir, 0.812 on ISIC, and 0.912 on chest. These prompts remain interactive upper bounds.
-
-The prompt-noise curves in Figure~\ref{fig:noise} show a progressive decline as box jitter increases. For frozen SAM on Kvasir, Dice changes from 0.839 at zero jitter to 0.789 at 20 percent jitter. ISIC changes from 0.883 to 0.832. Chest changes from 0.844 to 0.678. The larger chest decline suggests that the prompt boundary is important for the lung task under this simulator.
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\columnwidth]{prompt_comparison.pdf}
-\caption{Prompt comparison for SAM at full labels. Frozen SAM is never trained. Adapted SAM is trained and tested with the same prompt type. All prompts are derived from the ground-truth mask. The noisy box is the setting used in Table~\ref{tab:main}.}
-\label{fig:prompts}
-\end{figure}
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\columnwidth]{prompt_noise.pdf}
-\caption{Frozen SAM sensitivity to box jitter. Each side of the ground-truth box is moved by up to the given share of the box size.}
-\label{fig:noise}
-\end{figure}
-
-\subsection{Cross-site chest evaluation}
-The cross-site table reports training on one site and testing on the other. Training on Montgomery and testing on Shenzhen gives Dice 0.941, IoU 0.891, and normalized HD95 0.032. Training on Shenzhen and testing on Montgomery gives Dice 0.961, IoU 0.926, and normalized HD95 0.015. The asymmetric result indicates a measurable site effect. It also shows why the pooled chest score should not be treated as a complete domain generalization study.
+\subsection{Main Results}
 
 \begin{table}[t]
 \centering
-\caption{Cross-site chest results from \texttt{cross\_site\_chest.csv}.}
-\label{tab:cross}
-\resizebox{\columnwidth}{!}{%
-\begin{tabular}{l l rrr}
+\caption{Annotation efficiency. Mean test Dice for each share of labeled training images. The best result per column and dataset is in \textbf{bold}. SAM adapted receives the noisy box.}
+\label{tab:efficiency}
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{lccccc}
 \toprule
-Train & Test & Dice & IoU & HD95 \\
+Method & 5\% & 10\% & 25\% & 50\% & 100\%\\
 \midrule
-Montgomery & Shenzhen & .941 & .891 & .032 \\
-Shenzhen & Montgomery & .961 & .926 & .015 \\
+\multicolumn{6}{c}{\textbf{Kvasir-SEG}}\\
+\midrule
+U-Net scratch & 0.453 & 0.444 & 0.543 & 0.664 & 0.738\\
+U-Net ImageNet & 0.747 & \textbf{0.791} & \textbf{0.832} & \textbf{0.864} & \textbf{0.882}\\
+SAM adapted & \textbf{0.790} & 0.785 & 0.810 & 0.843 & 0.871\\
+\midrule
+\multicolumn{6}{c}{\textbf{ISIC 2018}}\\
+\midrule
+U-Net scratch & 0.779 & 0.795 & 0.816 & 0.820 & 0.849\\
+U-Net ImageNet & \textbf{0.834} & \textbf{0.868} & \textbf{0.876} & \textbf{0.879} & 0.883\\
+SAM adapted & 0.833 & 0.846 & 0.862 & 0.849 & \textbf{0.887}\\
+\midrule
+\multicolumn{6}{c}{\textbf{Chest X-ray}}\\
+\midrule
+U-Net scratch & 0.935 & 0.927 & 0.947 & 0.958 & 0.959\\
+U-Net ImageNet & \textbf{0.951} & \textbf{0.957} & \textbf{0.959} & \textbf{0.959} & \textbf{0.961}\\
+SAM adapted & 0.877 & 0.884 & 0.905 & 0.910 & 0.918\\
 \bottomrule
-\end{tabular}}
+\end{tabular}
 \end{table}
 
-\subsection{Statistical comparisons and efficiency}
-The paired tests support the descriptive differences in several families. For example, the chest 100 percent comparison between pretrained U-Net and adapted SAM has a raw p value of 0.00010 and a Holm value of 0.00030. Its median paired Dice difference is 0.034 with a bootstrap interval from 0.035 to 0.051 in the aggregate output. The interval is narrow because the chest test images are paired. The analysis still has only one model seed, so it does not estimate training seed uncertainty.
+\begin{table}[t]
+\centering
+\caption{Cross-site transfer on chest X-rays with U-Net ImageNet. Each model is tested on the test images of the target site. Cross-site models are trained for a fixed 30 epochs on the other site.}
+\label{tab:cross}
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{llccc}
+\toprule
+Train & Test & Dice$\uparrow$ & IoU$\uparrow$ & HD95$\downarrow$\\
+\midrule
+Montgomery & Shenzhen & 0.937 & 0.884 & 0.034\\
+Both sites & Shenzhen & \textbf{0.956} & \textbf{0.918} & \textbf{0.018}\\
+\midrule
+Shenzhen & Montgomery & 0.963 & 0.929 & 0.013\\
+Both sites & Montgomery & \textbf{0.978} & \textbf{0.958} & \textbf{0.008}\\
+\bottomrule
+\end{tabular}
+\end{table}
 
-The efficiency table records the complete-run wall times and checkpoint sizes. The table is intended to show operational cost beside quality. It does not convert wall time into a clinical annotation cost. The prompt-based tracks also have a user interaction cost that is not represented by GPU time.
+\begin{table}[t]
+\centering
+\caption{Paired comparisons at full labels. $\Delta$Dice is the mean per-image Dice difference with a 95 percent paired bootstrap interval. $p$ is the Holm-adjusted paired permutation $p$ value.}
+\label{tab:stats}
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{lccc}
+\toprule
+Comparison & $\Delta$Dice & 95\% CI & $p$\\
+\midrule
+\multicolumn{4}{c}{\textbf{Kvasir-SEG}}\\
+\midrule
+U-Net ImageNet $-$ U-Net scratch & +0.144 & [+0.111, +0.177] & $<$0.001\\
+SAM adapted $-$ U-Net scratch & +0.133 & [+0.097, +0.170] & $<$0.001\\
+U-Net ImageNet $-$ SAM adapted & +0.011 & [$-$0.022, +0.038] & 0.499\\
+\midrule
+\multicolumn{4}{c}{\textbf{ISIC 2018}}\\
+\midrule
+U-Net ImageNet $-$ U-Net scratch & +0.034 & [+0.026, +0.042] & $<$0.001\\
+SAM adapted $-$ U-Net scratch & +0.038 & [+0.028, +0.049] & $<$0.001\\
+U-Net ImageNet $-$ SAM adapted & $-$0.004 & [$-$0.012, +0.003] & 0.228\\
+\midrule
+\multicolumn{4}{c}{\textbf{Chest X-ray}}\\
+\midrule
+U-Net ImageNet $-$ U-Net scratch & +0.002 & [+0.000, +0.004] & 0.011\\
+SAM adapted $-$ U-Net scratch & $-$0.041 & [$-$0.049, $-$0.034] & $<$0.001\\
+U-Net ImageNet $-$ SAM adapted & +0.043 & [+0.035, +0.051] & $<$0.001\\
+\bottomrule
+\end{tabular}
+\end{table}
 
-\subsection{Failure cases and qualitative results}
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{prompt_comparison.pdf}\\[-1pt]
+{\footnotesize (a) Prompt type at full labels}\\[4pt]
+\includegraphics[width=\columnwidth]{prompt_noise.pdf}\\[-1pt]
+{\footnotesize (b) Box jitter for frozen SAM}
+\caption{SAM prompt ablations. (a) Mean Dice of frozen and adapted SAM with a box, a noisy box, and a point pair. Adapted SAM is trained and tested with the same prompt type. (b) Mean Dice of frozen SAM when each side of the ground-truth box is moved by up to the given share of the box size.}
+\label{fig:prompts}
+\end{figure}
+
+\textbf{Full-label benchmark.} Table~\ref{tab:main} compares the four methods when all training labels are available, and Fig.~\ref{fig:inference_rep} shows a representative test image for each method. Among the image-only models, U-Net ImageNet is the best on all three datasets, with Dice scores of 0.882 on Kvasir, 0.883 on ISIC, and 0.961 on chest X-ray. SAM adapted reaches 0.871, 0.887, and 0.918, so it is on par with U-Net ImageNet for polyps and skin lesions but clearly behind it for lungs. SAM frozen reaches 0.833, 0.870, and 0.795 without any training. Since both SAM models receive a box derived from the ground-truth mask, their scores should be read as interactive upper bounds rather than automatic performance. HD95 adds a useful nuance on Kvasir, where U-Net ImageNet returns an empty mask for 2 of the 134 test images, so its HD95 of 0.064 is worse than the 0.045 of SAM adapted even though its Dice is higher.
+
+\textbf{Annotation efficiency.} To measure how much labeled data each method needs, we retrain the three trainable methods on nested subsets with 5, 10, 25, 50, and 100 percent of the training images, so that every smaller subset is contained in the next larger one, while the validation and test sets stay fixed. Table~\ref{tab:efficiency} reports the resulting Dice scores. Pretraining matters most when labels are scarce. With 10 percent of the Kvasir labels, U-Net ImageNet and SAM adapted reach 0.791 and 0.785, whereas U-Net scratch reaches only 0.444. On the chest set, U-Net ImageNet already reaches 0.951 with 5 percent of the labels, only 0.010 below its full-label score. On Kvasir, SAM adapted starts higher but gains less from additional labels, rising from 0.790 to 0.871 while U-Net ImageNet rises from 0.747 to 0.882. This suggests that the box prompt already supplies much of the localization information that extra masks would otherwise provide.
+
+\textbf{Cross-site transfer.} Table~\ref{tab:cross} trains U-Net ImageNet on one chest site and tests it on the test images of the other site, and compares it with the same model trained on both sites. Training on Montgomery and testing on Shenzhen gives a Dice of 0.937, compared with 0.956 for the model trained on both sites. Training on Shenzhen and testing on Montgomery gives 0.963, compared with 0.978. The drop of 0.015 to 0.019 Dice shows a measurable site effect, although the two sites also differ in the number of training images.
+
+\textbf{Statistical validation.} Table~\ref{tab:stats} tests the main full-label differences with paired comparisons over the test images. Both pretrained models are significantly better than U-Net scratch on Kvasir and ISIC, with gains of 0.133 to 0.144 Dice on Kvasir. The difference between U-Net ImageNet and SAM adapted is not significant on Kvasir ($p=0.499$) or ISIC ($p=0.228$), whereas U-Net ImageNet is clearly better on chest by 0.043 Dice. Since every run uses a single seed, these tests capture the variation across test images but not across training runs.
+
+\subsection{Ablation Studies}
+
+\textbf{Pretrained backbone.} Comparing U-Net scratch with U-Net ImageNet in Table~\ref{tab:efficiency} shows the value of a pretrained backbone. Because the two models also differ in their decoders, this comparison measures the combined effect of the pretrained ResNet-34 backbone rather than initialization alone. The gain is largest for the hardest target and the smallest label budgets. On Kvasir, it reaches 0.294 Dice at 5 percent and 0.347 at 10 percent, but shrinks to 0.144 at full labels. On ISIC, it falls from 0.055 at 5 percent to 0.034 at full labels, and on the chest set it is only 0.016 at 5 percent and 0.002 at full labels.
+
+\textbf{Prompt type and prompt noise.} Figure~\ref{fig:prompts}(a) compares the three prompt types at full labels. A box is far more informative than a point. Frozen SAM with a box reaches 0.839, 0.883, and 0.844 on Kvasir, ISIC, and chest, while a point pair gives only 0.519, 0.525, and 0.497. Figure~\ref{fig:prompts}(b) shows how frozen SAM degrades as the box becomes less precise. Moving each side by up to 20 percent lowers Dice from 0.839 to 0.789 on Kvasir, from 0.883 to 0.832 on ISIC, and from 0.844 to 0.678 on chest. The chest set is the most sensitive, because a single box around both lungs also covers the region between them, which frozen SAM tends to include in its mask, as Fig.~\ref{fig:inference_rep} shows.
+
+\textbf{Scope of SAM adaptation.} Comparing frozen and adapted SAM under the same prompt isolates the effect of training the prompt encoder and mask decoder. With a box, adaptation raises Dice from 0.839 to 0.872 on Kvasir, from 0.883 to 0.906 on ISIC, and from 0.844 to 0.929 on chest. With a point pair, the gain is much larger, from 0.519 to 0.752, from 0.525 to 0.812, and from 0.497 to 0.912. Adaptation therefore helps most when the prompt is weak and when the target differs from natural objects. Since the prompt encoder and mask decoder are always trained together, these results do not separate their individual contributions.
+
+\subsection{Qualitative Results}
+
 Figure~\ref{fig:qualitative} shows the hardest common test image of each dataset for all four methods. On Kvasir, the pretrained U-Net returns an empty mask and the scratch U-Net reaches only 0.042, while both SAM models exceed 0.87 because the box already localizes the polyp. On ISIC, the faint lesion next to a hair line is hard for every model, and adapted SAM is the best at 0.655. The panels are descriptive and do not form a second metric.
 
 \begin{figure}[t]
