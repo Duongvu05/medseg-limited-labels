@@ -11,11 +11,42 @@
 \newcommand{\vn}{\fontencoding{T5}\selectfont}
 \graphicspath{{figures/}}
 
+\makeatletter
+% Start a new row of author blocks in IEEEtran.
+\newcommand{\linebreakand}{\end{@IEEEauthorhalign}\hfill\mbox{}\par\mbox{}\hfill\begin{@IEEEauthorhalign}}
+\makeatother
+
 \title{Annotation Efficiency in Medical Image Segmentation with U-Net and Promptable SAM}
 
-\author{\IEEEauthorblockN{\vn Vũ Ngọc Dương, Trần Minh Đức, Nghiêm Trà My,\\
-\vn Trần Tuấn Anh, Vũ Tuấn Đạt, Nguyễn Hoàng}
-\IEEEauthorblockA{Computer Vision Course Project}}
+\author{\IEEEauthorblockN{\vn Vũ Ngọc Dương}
+\IEEEauthorblockA{\textit{National Economics University}\\
+Hanoi, Vietnam\\
+11230526@st.neu.edu.vn}
+\and
+\IEEEauthorblockN{\vn Trần Minh Đức}
+\IEEEauthorblockA{\textit{National Economics University}\\
+Hanoi, Vietnam\\
+11230531@st.neu.edu.vn}
+\and
+\IEEEauthorblockN{\vn Nghiêm Trà My}
+\IEEEauthorblockA{\textit{National Economics University}\\
+Hanoi, Vietnam\\
+11230572@st.neu.edu.vn}
+\linebreakand
+\IEEEauthorblockN{\vn Trần Tuấn Anh}
+\IEEEauthorblockA{\textit{National Economics University}\\
+Hanoi, Vietnam\\
+11230515@st.neu.edu.vn}
+\and
+\IEEEauthorblockN{\vn Vũ Tuấn Đạt}
+\IEEEauthorblockA{\textit{National Economics University}\\
+Hanoi, Vietnam\\
+11230529@st.neu.edu.vn}
+\and
+\IEEEauthorblockN{\vn Nguyễn Hoàng}
+\IEEEauthorblockA{\textit{National Economics University}\\
+Hanoi, Vietnam\\
+11230538@st.neu.edu.vn}}
 
 \begin{document}
 \maketitle
