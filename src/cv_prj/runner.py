@@ -319,6 +319,14 @@ def run_one(cfg: dict) -> dict:
             result = run_frozen_sam(cfg)
         elif cfg["model"] == "sam_adapted":
             result = train_sam_adapter(cfg)
+        elif cfg["model"] == "sam_epoch0":
+            from .pipeline import run_epoch0_audit
+
+            result = run_epoch0_audit(cfg)
+        elif cfg["model"] == "unet_to_sam":
+            from .pipeline import run_unet_to_sam
+
+            result = run_unet_to_sam(cfg)
         elif cfg["model"] == "cross_site":
             result = run_cross_site(cfg)
         elif cfg["model"] in {"efficiency", "failure_analysis", "qualitative"}:

@@ -26,6 +26,8 @@ DEFAULT_ESTIMATES_MB = {
     "sam_frozen": 8000,
     "sam_noise": 8000,
     "cross_site": 6500,
+    "sam_epoch0": 8000,
+    "unet_to_sam": 8000,
 }
 
 
