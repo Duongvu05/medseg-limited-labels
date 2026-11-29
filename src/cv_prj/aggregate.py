@@ -156,7 +156,7 @@ def _write_statistics(frame: pd.DataFrame, output: Path) -> None:
     for dataset in sorted(frame["dataset"].dropna().unique()):
         subset = frame[frame["dataset"] == dataset]
         for fraction in sorted(subset["label_fraction"].dropna().unique()):
-            for left_model, right_model in (("unet_scratch", "unet_pretrained"), ("unet_pretrained", "sam_adapted"), ("unet_scratch", "sam_adapted")):
+            for left_model, right_model in (("unet_scratch", "unet_pretrained"), ("unet_pretrained", "sam_adapted"), ("unet_scratch", "sam_adapted"), ("unet_random", "unet_pretrained"), ("unet_scratch", "unet_random")):
                 left = subset[(subset["label_fraction"] == fraction) & (subset["model"] == left_model)]
                 right = subset[(subset["label_fraction"] == fraction) & (subset["model"] == right_model)]
                 if left_model.startswith("unet"):

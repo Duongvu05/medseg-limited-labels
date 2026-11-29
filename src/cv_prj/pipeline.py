@@ -63,13 +63,20 @@ def _unet_checkpoint(dataset: str, fraction: int, seed: int) -> Path:
     raise FileNotFoundError(f"No ImageNet U-Net checkpoint for {dataset} at {fraction} percent. Tried {candidates}")
 
 
-def _largest_box(mask: np.ndarray) -> np.ndarray | None:
-    """Box of the largest connected component, or None when the mask is empty."""
+def _mask_box(mask: np.ndarray, min_share: float = 0.10) -> np.ndarray | None:
+    """Box around the predicted object, or None when the mask is empty.
+
+    Components smaller than ``min_share`` of the largest one are treated as noise. Both
+    lungs survive this rule, so the box matches how the ground-truth box is built
+    (the extent of the whole mask). Taking only the largest component gave a box around
+    one lung and a Dice near 0.66 on chest X-ray.
+    """
     labels, count = ndimage.label(mask)
     if count == 0:
         return None
-    sizes = ndimage.sum(mask, labels, index=range(1, count + 1))
-    ys, xs = np.where(labels == int(np.argmax(sizes)) + 1)
+    sizes = np.asarray(ndimage.sum(mask, labels, index=range(1, count + 1)))
+    keep = np.flatnonzero(sizes >= min_share * sizes.max()) + 1
+    ys, xs = np.where(np.isin(labels, keep))
     return np.array([xs.min(), ys.min(), xs.max(), ys.max()], dtype=np.float32)
 
 
@@ -112,7 +119,7 @@ def run_unet_to_sam(cfg: dict) -> dict:
         unet_mask = restore_prediction((probability >= 0.5).astype(np.uint8), meta).astype(bool)
         clipped = np.clip(probability, 1e-6, 1 - 1e-6)
         entropy = float(np.mean(-(clipped * np.log(clipped) + (1 - clipped) * np.log(1 - clipped))))
-        box = _largest_box(unet_mask)
+        box = _mask_box(unet_mask)
         gt_box = prompt_from_mask(target, "box", seed + index)["box"]
         noisy_box = prompt_from_mask(target, "noisy_box", seed + index, 0.10)["box"]
         predictor.set_image(image)

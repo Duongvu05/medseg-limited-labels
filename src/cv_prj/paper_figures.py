@@ -26,6 +26,7 @@ METHODS = {
     "sam_adapted": ("SAM adapted", "#eb6834", "o"),
     "unet_scratch": ("U-Net scratch", "#1baf7a", "^"),
     "unet_pretrained": ("U-Net ImageNet", "#eda100", "D"),
+    "unet_random": ("U-Net ResNet-34 random", "#8a63d2", "v"),
 }
 FRACTIONS = [0, 5, 10, 25, 50, 100]
 
