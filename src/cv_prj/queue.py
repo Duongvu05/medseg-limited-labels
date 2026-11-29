@@ -21,6 +21,7 @@ DEFAULT_ESTIMATES_MB = {
     "qualitative": 0,
     "unet_scratch": 6500,
     "unet_pretrained": 6500,
+    "unet_random": 6500,
     "sam_adapted": 8000,
     "sam_frozen": 8000,
     "sam_noise": 8000,
@@ -69,7 +70,7 @@ def _write_pending(cfg: dict, live_run_ids: set[str]) -> None:
 def _gpu_free_mb() -> int | None:
     try:
         result = subprocess.run(
-            ["nvidia-smi", "--query-gpu=memory.free", "--format=csv,noheader,nounits"],
+            ["nvidia-smi", "-i", os.environ.get("CUDA_VISIBLE_DEVICES", "0").split(",")[0], "--query-gpu=memory.free", "--format=csv,noheader,nounits"],
             check=True,
             capture_output=True,
             text=True,
@@ -131,8 +132,10 @@ def _write_queue_summary(total: int, done: int, failed: int, active: dict, pendi
     )
 
 
-def run_queue(registry_path: str | Path = REPO_ROOT / "configs/registry.yaml", workers: int = 8) -> dict:
+def run_queue(registry_path: str | Path = REPO_ROOT / "configs/registry.yaml", workers: int = 8, only: list[str] | None = None) -> dict:
     registry = load_registry(registry_path)
+    if only:
+        registry = [cfg for cfg in registry if cfg["experiment_id"] in only]
     live_run_ids = _live_run_ids(registry)
     for cfg in registry:
         _write_pending(cfg, live_run_ids)
@@ -206,8 +209,10 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--registry", default=str(REPO_ROOT / "configs/registry.yaml"))
     parser.add_argument("--workers", type=int, default=int(os.environ.get("MEDSEG_QUEUE_WORKERS", "8")))
+    parser.add_argument("--only", default="", help="Comma separated experiment IDs to run")
     args = parser.parse_args()
-    print(json.dumps(run_queue(args.registry, args.workers), indent=2))
+    only = [item for item in args.only.split(",") if item]
+    print(json.dumps(run_queue(args.registry, args.workers, only), indent=2))
 
 
 if __name__ == "__main__":

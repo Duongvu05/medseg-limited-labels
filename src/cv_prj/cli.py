@@ -17,6 +17,7 @@ def main() -> None:
     queue = sub.add_parser("queue")
     queue.add_argument("--registry", default=str(REPO_ROOT / "configs/registry.yaml"))
     queue.add_argument("--workers", type=int, default=2)
+    queue.add_argument("--only", default="", help="Comma separated experiment IDs to run")
     run = sub.add_parser("run")
     run.add_argument("run_id")
     sub.add_parser("aggregate")
@@ -36,7 +37,7 @@ def main() -> None:
     elif args.command == "queue":
         from .queue import run_queue
 
-        print(json.dumps(run_queue(args.registry, args.workers), indent=2))
+        print(json.dumps(run_queue(args.registry, args.workers, [item for item in args.only.split(",") if item]), indent=2))
     elif args.command == "run":
         from .registry import load_registry
         from .runner import run_one

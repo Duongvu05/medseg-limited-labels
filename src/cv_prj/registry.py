@@ -71,7 +71,7 @@ def expand(spec: dict) -> list[dict]:
             stage = 4
         else:
             stage = {10: 5, 25: 6, 50: 7}.get(row["label_fraction"], 8)
-        model_order = {"unet_scratch": 0, "unet_pretrained": 1, "sam_adapted": 2, "sam_frozen": 3}
+        model_order = {"unet_scratch": 0, "unet_pretrained": 1, "unet_random": 1, "sam_adapted": 2, "sam_frozen": 3}
         prompt_order = {"none": 0, "box": 1, "point": 2, "noisy_box": 3}
         seed_order = {17: 0, 29: 1, 43: 2, 0: 0}
         return (

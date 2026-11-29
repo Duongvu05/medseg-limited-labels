@@ -71,6 +71,18 @@ def build_unet(kind: str) -> nn.Module:
             classes=1,
             activation=None,
         )
+    if kind == "unet_random":
+        import segmentation_models_pytorch as smp
+
+        # Same ResNet-34 U-Net as unet_pretrained, but with random initialization.
+        # This isolates the effect of ImageNet weights from the architecture.
+        return smp.Unet(
+            encoder_name="resnet34",
+            encoder_weights=None,
+            in_channels=3,
+            classes=1,
+            activation=None,
+        )
     raise ValueError(f"Unknown U-Net kind {kind}")
 
 

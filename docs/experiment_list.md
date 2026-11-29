@@ -9,6 +9,7 @@ The primary track uses frozen splits and nested training subsets. Frozen SAM is 
 | A0 | all | data audit | 100% | none | 0 | MUST | 0 | dataset audit table |
 | US | Kvasir, ISIC, chest | scratch U-Net | 10, 25, 50, 100% | none | 17 | MUST | 8 | main table and label curve |
 | UP | Kvasir, ISIC, chest | ResNet-34 ImageNet U-Net | 10, 25, 50, 100% | none | 17 | MUST | 10 | main table and label curve |
+| UR | Kvasir, ISIC, chest | ResNet-34 U-Net random init | 5, 10, 25, 50, 100% | none | 17 | MUST | 10 | pretraining control table |
 | S0 | Kvasir, ISIC, chest | frozen SAM ViT-B | 0% | box, point, noisy-box | 17 | MUST | 1 | prompt sensitivity figure |
 | S1 | Kvasir, ISIC, chest | adapted SAM ViT-B | 10, 25, 50, 100% | noisy-box | 17 | MUST | 6 | main table and efficiency curve |
 | S2 | Kvasir, ISIC, chest | adapted SAM ViT-B | 100% | box, point | 17 | SHOULD | 2 | prompt robustness panel |
@@ -56,6 +57,14 @@ families:
     datasets: [kvasir, isic, chest]
     model: unet_pretrained
     fractions: [10, 25, 50, 100]
+    prompts: [none]
+    seeds: [17]
+    priority: MUST
+    hours: 10
+  - id: UR
+    datasets: [kvasir, isic, chest]
+    model: unet_random
+    fractions: [5, 10, 25, 50, 100]
     prompts: [none]
     seeds: [17]
     priority: MUST

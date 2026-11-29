@@ -311,7 +311,7 @@ def run_one(cfg: dict) -> dict:
         return json.loads(_summary_path(cfg).read_text())
     _write_status(cfg, "running", started_at=time.time(), result=str(_summary_path(cfg)))
     try:
-        if cfg["model"] in {"unet_scratch", "unet_pretrained"}:
+        if cfg["model"] in {"unet_scratch", "unet_pretrained", "unet_random"}:
             result = train_unet(cfg)
         elif cfg["model"] == "sam_frozen":
             result = run_frozen_sam(cfg)

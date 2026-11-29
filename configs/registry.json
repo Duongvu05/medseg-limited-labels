@@ -100,7 +100,7 @@
       "prompt": "box",
       "seed": 17,
       "priority": "MUST",
-      "family_index": 3,
+      "family_index": 4,
       "estimated_family_hours": 1,
       "queue_index": 8
     },
@@ -113,7 +113,7 @@
       "prompt": "point",
       "seed": 17,
       "priority": "MUST",
-      "family_index": 3,
+      "family_index": 4,
       "estimated_family_hours": 1,
       "queue_index": 9
     },
@@ -126,7 +126,7 @@
       "prompt": "noisy_box",
       "seed": 17,
       "priority": "MUST",
-      "family_index": 3,
+      "family_index": 4,
       "estimated_family_hours": 1,
       "queue_index": 10
     },
@@ -139,7 +139,7 @@
       "prompt": "box",
       "seed": 17,
       "priority": "MUST",
-      "family_index": 3,
+      "family_index": 4,
       "estimated_family_hours": 1,
       "queue_index": 11
     },
@@ -152,7 +152,7 @@
       "prompt": "point",
       "seed": 17,
       "priority": "MUST",
-      "family_index": 3,
+      "family_index": 4,
       "estimated_family_hours": 1,
       "queue_index": 12
     },
@@ -165,7 +165,7 @@
       "prompt": "noisy_box",
       "seed": 17,
       "priority": "MUST",
-      "family_index": 3,
+      "family_index": 4,
       "estimated_family_hours": 1,
       "queue_index": 13
     },
@@ -178,7 +178,7 @@
       "prompt": "box",
       "seed": 17,
       "priority": "MUST",
-      "family_index": 3,
+      "family_index": 4,
       "estimated_family_hours": 1,
       "queue_index": 14
     },
@@ -191,7 +191,7 @@
       "prompt": "point",
       "seed": 17,
       "priority": "MUST",
-      "family_index": 3,
+      "family_index": 4,
       "estimated_family_hours": 1,
       "queue_index": 15
     },
@@ -204,9 +204,48 @@
       "prompt": "noisy_box",
       "seed": 17,
       "priority": "MUST",
-      "family_index": 3,
+      "family_index": 4,
       "estimated_family_hours": 1,
       "queue_index": 16
+    },
+    {
+      "run_id": "UR__chest__f100__pnone__s17",
+      "experiment_id": "UR",
+      "dataset": "chest",
+      "model": "unet_random",
+      "label_fraction": 100,
+      "prompt": "none",
+      "seed": 17,
+      "priority": "MUST",
+      "family_index": 3,
+      "estimated_family_hours": 10,
+      "queue_index": 17
+    },
+    {
+      "run_id": "UR__isic__f100__pnone__s17",
+      "experiment_id": "UR",
+      "dataset": "isic",
+      "model": "unet_random",
+      "label_fraction": 100,
+      "prompt": "none",
+      "seed": 17,
+      "priority": "MUST",
+      "family_index": 3,
+      "estimated_family_hours": 10,
+      "queue_index": 18
+    },
+    {
+      "run_id": "UR__kvasir__f100__pnone__s17",
+      "experiment_id": "UR",
+      "dataset": "kvasir",
+      "model": "unet_random",
+      "label_fraction": 100,
+      "prompt": "none",
+      "seed": 17,
+      "priority": "MUST",
+      "family_index": 3,
+      "estimated_family_hours": 10,
+      "queue_index": 19
     },
     {
       "run_id": "S1__chest__f100__pnoisy_box__s17",
@@ -217,9 +256,9 @@
       "prompt": "noisy_box",
       "seed": 17,
       "priority": "MUST",
-      "family_index": 4,
+      "family_index": 5,
       "estimated_family_hours": 6,
-      "queue_index": 17
+      "queue_index": 20
     },
     {
       "run_id": "S1__isic__f100__pnoisy_box__s17",
@@ -230,9 +269,9 @@
       "prompt": "noisy_box",
       "seed": 17,
       "priority": "MUST",
-      "family_index": 4,
+      "family_index": 5,
       "estimated_family_hours": 6,
-      "queue_index": 18
+      "queue_index": 21
     },
     {
       "run_id": "S1__kvasir__f100__pnoisy_box__s17",
@@ -243,9 +282,9 @@
       "prompt": "noisy_box",
       "seed": 17,
       "priority": "MUST",
-      "family_index": 4,
+      "family_index": 5,
       "estimated_family_hours": 6,
-      "queue_index": 19
+      "queue_index": 22
     },
     {
       "run_id": "US__chest__f10__pnone__s17",
@@ -258,7 +297,7 @@
       "priority": "MUST",
       "family_index": 1,
       "estimated_family_hours": 8,
-      "queue_index": 20
+      "queue_index": 23
     },
     {
       "run_id": "US__isic__f10__pnone__s17",
@@ -271,7 +310,7 @@
       "priority": "MUST",
       "family_index": 1,
       "estimated_family_hours": 8,
-      "queue_index": 21
+      "queue_index": 24
     },
     {
       "run_id": "US__kvasir__f10__pnone__s17",
@@ -284,7 +323,7 @@
       "priority": "MUST",
       "family_index": 1,
       "estimated_family_hours": 8,
-      "queue_index": 22
+      "queue_index": 25
     },
     {
       "run_id": "UP__chest__f10__pnone__s17",
@@ -297,7 +336,20 @@
       "priority": "MUST",
       "family_index": 2,
       "estimated_family_hours": 10,
-      "queue_index": 23
+      "queue_index": 26
+    },
+    {
+      "run_id": "UR__chest__f10__pnone__s17",
+      "experiment_id": "UR",
+      "dataset": "chest",
+      "model": "unet_random",
+      "label_fraction": 10,
+      "prompt": "none",
+      "seed": 17,
+      "priority": "MUST",
+      "family_index": 3,
+      "estimated_family_hours": 10,
+      "queue_index": 27
     },
     {
       "run_id": "UP__isic__f10__pnone__s17",
@@ -310,7 +362,20 @@
       "priority": "MUST",
       "family_index": 2,
       "estimated_family_hours": 10,
-      "queue_index": 24
+      "queue_index": 28
+    },
+    {
+      "run_id": "UR__isic__f10__pnone__s17",
+      "experiment_id": "UR",
+      "dataset": "isic",
+      "model": "unet_random",
+      "label_fraction": 10,
+      "prompt": "none",
+      "seed": 17,
+      "priority": "MUST",
+      "family_index": 3,
+      "estimated_family_hours": 10,
+      "queue_index": 29
     },
     {
       "run_id": "UP__kvasir__f10__pnone__s17",
@@ -323,7 +388,20 @@
       "priority": "MUST",
       "family_index": 2,
       "estimated_family_hours": 10,
-      "queue_index": 25
+      "queue_index": 30
+    },
+    {
+      "run_id": "UR__kvasir__f10__pnone__s17",
+      "experiment_id": "UR",
+      "dataset": "kvasir",
+      "model": "unet_random",
+      "label_fraction": 10,
+      "prompt": "none",
+      "seed": 17,
+      "priority": "MUST",
+      "family_index": 3,
+      "estimated_family_hours": 10,
+      "queue_index": 31
     },
     {
       "run_id": "S1__chest__f10__pnoisy_box__s17",
@@ -334,9 +412,9 @@
       "prompt": "noisy_box",
       "seed": 17,
       "priority": "MUST",
-      "family_index": 4,
+      "family_index": 5,
       "estimated_family_hours": 6,
-      "queue_index": 26
+      "queue_index": 32
     },
     {
       "run_id": "S1__isic__f10__pnoisy_box__s17",
@@ -347,9 +425,9 @@
       "prompt": "noisy_box",
       "seed": 17,
       "priority": "MUST",
-      "family_index": 4,
+      "family_index": 5,
       "estimated_family_hours": 6,
-      "queue_index": 27
+      "queue_index": 33
     },
     {
       "run_id": "S1__kvasir__f10__pnoisy_box__s17",
@@ -360,9 +438,9 @@
       "prompt": "noisy_box",
       "seed": 17,
       "priority": "MUST",
-      "family_index": 4,
+      "family_index": 5,
       "estimated_family_hours": 6,
-      "queue_index": 28
+      "queue_index": 34
     },
     {
       "run_id": "US__chest__f25__pnone__s17",
@@ -375,7 +453,7 @@
       "priority": "MUST",
       "family_index": 1,
       "estimated_family_hours": 8,
-      "queue_index": 29
+      "queue_index": 35
     },
     {
       "run_id": "US__isic__f25__pnone__s17",
@@ -388,7 +466,7 @@
       "priority": "MUST",
       "family_index": 1,
       "estimated_family_hours": 8,
-      "queue_index": 30
+      "queue_index": 36
     },
     {
       "run_id": "US__kvasir__f25__pnone__s17",
@@ -401,7 +479,7 @@
       "priority": "MUST",
       "family_index": 1,
       "estimated_family_hours": 8,
-      "queue_index": 31
+      "queue_index": 37
     },
     {
       "run_id": "UP__chest__f25__pnone__s17",
@@ -414,7 +492,20 @@
       "priority": "MUST",
       "family_index": 2,
       "estimated_family_hours": 10,
-      "queue_index": 32
+      "queue_index": 38
+    },
+    {
+      "run_id": "UR__chest__f25__pnone__s17",
+      "experiment_id": "UR",
+      "dataset": "chest",
+      "model": "unet_random",
+      "label_fraction": 25,
+      "prompt": "none",
+      "seed": 17,
+      "priority": "MUST",
+      "family_index": 3,
+      "estimated_family_hours": 10,
+      "queue_index": 39
     },
     {
       "run_id": "UP__isic__f25__pnone__s17",
@@ -427,7 +518,20 @@
       "priority": "MUST",
       "family_index": 2,
       "estimated_family_hours": 10,
-      "queue_index": 33
+      "queue_index": 40
+    },
+    {
+      "run_id": "UR__isic__f25__pnone__s17",
+      "experiment_id": "UR",
+      "dataset": "isic",
+      "model": "unet_random",
+      "label_fraction": 25,
+      "prompt": "none",
+      "seed": 17,
+      "priority": "MUST",
+      "family_index": 3,
+      "estimated_family_hours": 10,
+      "queue_index": 41
     },
     {
       "run_id": "UP__kvasir__f25__pnone__s17",
@@ -440,7 +544,20 @@
       "priority": "MUST",
       "family_index": 2,
       "estimated_family_hours": 10,
-      "queue_index": 34
+      "queue_index": 42
+    },
+    {
+      "run_id": "UR__kvasir__f25__pnone__s17",
+      "experiment_id": "UR",
+      "dataset": "kvasir",
+      "model": "unet_random",
+      "label_fraction": 25,
+      "prompt": "none",
+      "seed": 17,
+      "priority": "MUST",
+      "family_index": 3,
+      "estimated_family_hours": 10,
+      "queue_index": 43
     },
     {
       "run_id": "S1__chest__f25__pnoisy_box__s17",
@@ -451,9 +568,9 @@
       "prompt": "noisy_box",
       "seed": 17,
       "priority": "MUST",
-      "family_index": 4,
+      "family_index": 5,
       "estimated_family_hours": 6,
-      "queue_index": 35
+      "queue_index": 44
     },
     {
       "run_id": "S1__isic__f25__pnoisy_box__s17",
@@ -464,9 +581,9 @@
       "prompt": "noisy_box",
       "seed": 17,
       "priority": "MUST",
-      "family_index": 4,
+      "family_index": 5,
       "estimated_family_hours": 6,
-      "queue_index": 36
+      "queue_index": 45
     },
     {
       "run_id": "S1__kvasir__f25__pnoisy_box__s17",
@@ -477,9 +594,9 @@
       "prompt": "noisy_box",
       "seed": 17,
       "priority": "MUST",
-      "family_index": 4,
+      "family_index": 5,
       "estimated_family_hours": 6,
-      "queue_index": 37
+      "queue_index": 46
     },
     {
       "run_id": "US__chest__f50__pnone__s17",
@@ -492,7 +609,7 @@
       "priority": "MUST",
       "family_index": 1,
       "estimated_family_hours": 8,
-      "queue_index": 38
+      "queue_index": 47
     },
     {
       "run_id": "US__isic__f50__pnone__s17",
@@ -505,7 +622,7 @@
       "priority": "MUST",
       "family_index": 1,
       "estimated_family_hours": 8,
-      "queue_index": 39
+      "queue_index": 48
     },
     {
       "run_id": "US__kvasir__f50__pnone__s17",
@@ -518,7 +635,7 @@
       "priority": "MUST",
       "family_index": 1,
       "estimated_family_hours": 8,
-      "queue_index": 40
+      "queue_index": 49
     },
     {
       "run_id": "UP__chest__f50__pnone__s17",
@@ -531,7 +648,20 @@
       "priority": "MUST",
       "family_index": 2,
       "estimated_family_hours": 10,
-      "queue_index": 41
+      "queue_index": 50
+    },
+    {
+      "run_id": "UR__chest__f50__pnone__s17",
+      "experiment_id": "UR",
+      "dataset": "chest",
+      "model": "unet_random",
+      "label_fraction": 50,
+      "prompt": "none",
+      "seed": 17,
+      "priority": "MUST",
+      "family_index": 3,
+      "estimated_family_hours": 10,
+      "queue_index": 51
     },
     {
       "run_id": "UP__isic__f50__pnone__s17",
@@ -544,7 +674,20 @@
       "priority": "MUST",
       "family_index": 2,
       "estimated_family_hours": 10,
-      "queue_index": 42
+      "queue_index": 52
+    },
+    {
+      "run_id": "UR__isic__f50__pnone__s17",
+      "experiment_id": "UR",
+      "dataset": "isic",
+      "model": "unet_random",
+      "label_fraction": 50,
+      "prompt": "none",
+      "seed": 17,
+      "priority": "MUST",
+      "family_index": 3,
+      "estimated_family_hours": 10,
+      "queue_index": 53
     },
     {
       "run_id": "UP__kvasir__f50__pnone__s17",
@@ -557,7 +700,20 @@
       "priority": "MUST",
       "family_index": 2,
       "estimated_family_hours": 10,
-      "queue_index": 43
+      "queue_index": 54
+    },
+    {
+      "run_id": "UR__kvasir__f50__pnone__s17",
+      "experiment_id": "UR",
+      "dataset": "kvasir",
+      "model": "unet_random",
+      "label_fraction": 50,
+      "prompt": "none",
+      "seed": 17,
+      "priority": "MUST",
+      "family_index": 3,
+      "estimated_family_hours": 10,
+      "queue_index": 55
     },
     {
       "run_id": "S1__chest__f50__pnoisy_box__s17",
@@ -568,9 +724,9 @@
       "prompt": "noisy_box",
       "seed": 17,
       "priority": "MUST",
-      "family_index": 4,
+      "family_index": 5,
       "estimated_family_hours": 6,
-      "queue_index": 44
+      "queue_index": 56
     },
     {
       "run_id": "S1__isic__f50__pnoisy_box__s17",
@@ -581,9 +737,9 @@
       "prompt": "noisy_box",
       "seed": 17,
       "priority": "MUST",
-      "family_index": 4,
+      "family_index": 5,
       "estimated_family_hours": 6,
-      "queue_index": 45
+      "queue_index": 57
     },
     {
       "run_id": "S1__kvasir__f50__pnoisy_box__s17",
@@ -594,9 +750,48 @@
       "prompt": "noisy_box",
       "seed": 17,
       "priority": "MUST",
-      "family_index": 4,
+      "family_index": 5,
       "estimated_family_hours": 6,
-      "queue_index": 46
+      "queue_index": 58
+    },
+    {
+      "run_id": "UR__chest__f5__pnone__s17",
+      "experiment_id": "UR",
+      "dataset": "chest",
+      "model": "unet_random",
+      "label_fraction": 5,
+      "prompt": "none",
+      "seed": 17,
+      "priority": "MUST",
+      "family_index": 3,
+      "estimated_family_hours": 10,
+      "queue_index": 59
+    },
+    {
+      "run_id": "UR__isic__f5__pnone__s17",
+      "experiment_id": "UR",
+      "dataset": "isic",
+      "model": "unet_random",
+      "label_fraction": 5,
+      "prompt": "none",
+      "seed": 17,
+      "priority": "MUST",
+      "family_index": 3,
+      "estimated_family_hours": 10,
+      "queue_index": 60
+    },
+    {
+      "run_id": "UR__kvasir__f5__pnone__s17",
+      "experiment_id": "UR",
+      "dataset": "kvasir",
+      "model": "unet_random",
+      "label_fraction": 5,
+      "prompt": "none",
+      "seed": 17,
+      "priority": "MUST",
+      "family_index": 3,
+      "estimated_family_hours": 10,
+      "queue_index": 61
     },
     {
       "run_id": "S2__kvasir__f100__pbox__s17",
@@ -607,9 +802,9 @@
       "prompt": "box",
       "seed": 17,
       "priority": "SHOULD",
-      "family_index": 5,
+      "family_index": 6,
       "estimated_family_hours": 2,
-      "queue_index": 47
+      "queue_index": 62
     },
     {
       "run_id": "S2__kvasir__f100__ppoint__s17",
@@ -620,9 +815,9 @@
       "prompt": "point",
       "seed": 17,
       "priority": "SHOULD",
-      "family_index": 5,
+      "family_index": 6,
       "estimated_family_hours": 2,
-      "queue_index": 48
+      "queue_index": 63
     },
     {
       "run_id": "S2__isic__f100__pbox__s17",
@@ -633,9 +828,9 @@
       "prompt": "box",
       "seed": 17,
       "priority": "SHOULD",
-      "family_index": 5,
+      "family_index": 6,
       "estimated_family_hours": 2,
-      "queue_index": 49
+      "queue_index": 64
     },
     {
       "run_id": "S2__isic__f100__ppoint__s17",
@@ -646,9 +841,9 @@
       "prompt": "point",
       "seed": 17,
       "priority": "SHOULD",
-      "family_index": 5,
+      "family_index": 6,
       "estimated_family_hours": 2,
-      "queue_index": 50
+      "queue_index": 65
     },
     {
       "run_id": "S2__chest__f100__pbox__s17",
@@ -659,9 +854,9 @@
       "prompt": "box",
       "seed": 17,
       "priority": "SHOULD",
-      "family_index": 5,
+      "family_index": 6,
       "estimated_family_hours": 2,
-      "queue_index": 51
+      "queue_index": 66
     },
     {
       "run_id": "S2__chest__f100__ppoint__s17",
@@ -672,9 +867,9 @@
       "prompt": "point",
       "seed": 17,
       "priority": "SHOULD",
-      "family_index": 5,
+      "family_index": 6,
       "estimated_family_hours": 2,
-      "queue_index": 52
+      "queue_index": 67
     },
     {
       "run_id": "X1__chest__f100__pnone__s17",
@@ -685,9 +880,9 @@
       "prompt": "none",
       "seed": 17,
       "priority": "SHOULD",
-      "family_index": 6,
+      "family_index": 7,
       "estimated_family_hours": 3,
-      "queue_index": 53
+      "queue_index": 68
     },
     {
       "run_id": "X1__chest__f100__pnoisy_box__s17",
@@ -698,9 +893,9 @@
       "prompt": "noisy_box",
       "seed": 17,
       "priority": "SHOULD",
-      "family_index": 6,
+      "family_index": 7,
       "estimated_family_hours": 3,
-      "queue_index": 54
+      "queue_index": 69
     },
     {
       "run_id": "PN__kvasir__f0__pjitter_0__s17",
@@ -711,9 +906,9 @@
       "prompt": "jitter_0",
       "seed": 17,
       "priority": "SHOULD",
-      "family_index": 7,
+      "family_index": 8,
       "estimated_family_hours": 1,
-      "queue_index": 55
+      "queue_index": 70
     },
     {
       "run_id": "PN__kvasir__f0__pjitter_5__s17",
@@ -724,9 +919,9 @@
       "prompt": "jitter_5",
       "seed": 17,
       "priority": "SHOULD",
-      "family_index": 7,
+      "family_index": 8,
       "estimated_family_hours": 1,
-      "queue_index": 56
+      "queue_index": 71
     },
     {
       "run_id": "PN__kvasir__f0__pjitter_10__s17",
@@ -737,9 +932,9 @@
       "prompt": "jitter_10",
       "seed": 17,
       "priority": "SHOULD",
-      "family_index": 7,
+      "family_index": 8,
       "estimated_family_hours": 1,
-      "queue_index": 57
+      "queue_index": 72
     },
     {
       "run_id": "PN__kvasir__f0__pjitter_20__s17",
@@ -750,9 +945,9 @@
       "prompt": "jitter_20",
       "seed": 17,
       "priority": "SHOULD",
-      "family_index": 7,
+      "family_index": 8,
       "estimated_family_hours": 1,
-      "queue_index": 58
+      "queue_index": 73
     },
     {
       "run_id": "PN__isic__f0__pjitter_0__s17",
@@ -763,9 +958,9 @@
       "prompt": "jitter_0",
       "seed": 17,
       "priority": "SHOULD",
-      "family_index": 7,
+      "family_index": 8,
       "estimated_family_hours": 1,
-      "queue_index": 59
+      "queue_index": 74
     },
     {
       "run_id": "PN__isic__f0__pjitter_5__s17",
@@ -776,9 +971,9 @@
       "prompt": "jitter_5",
       "seed": 17,
       "priority": "SHOULD",
-      "family_index": 7,
+      "family_index": 8,
       "estimated_family_hours": 1,
-      "queue_index": 60
+      "queue_index": 75
     },
     {
       "run_id": "PN__isic__f0__pjitter_10__s17",
@@ -789,9 +984,9 @@
       "prompt": "jitter_10",
       "seed": 17,
       "priority": "SHOULD",
-      "family_index": 7,
+      "family_index": 8,
       "estimated_family_hours": 1,
-      "queue_index": 61
+      "queue_index": 76
     },
     {
       "run_id": "PN__isic__f0__pjitter_20__s17",
@@ -802,9 +997,9 @@
       "prompt": "jitter_20",
       "seed": 17,
       "priority": "SHOULD",
-      "family_index": 7,
+      "family_index": 8,
       "estimated_family_hours": 1,
-      "queue_index": 62
+      "queue_index": 77
     },
     {
       "run_id": "PN__chest__f0__pjitter_0__s17",
@@ -815,9 +1010,9 @@
       "prompt": "jitter_0",
       "seed": 17,
       "priority": "SHOULD",
-      "family_index": 7,
+      "family_index": 8,
       "estimated_family_hours": 1,
-      "queue_index": 63
+      "queue_index": 78
     },
     {
       "run_id": "PN__chest__f0__pjitter_5__s17",
@@ -828,9 +1023,9 @@
       "prompt": "jitter_5",
       "seed": 17,
       "priority": "SHOULD",
-      "family_index": 7,
+      "family_index": 8,
       "estimated_family_hours": 1,
-      "queue_index": 64
+      "queue_index": 79
     },
     {
       "run_id": "PN__chest__f0__pjitter_10__s17",
@@ -841,9 +1036,9 @@
       "prompt": "jitter_10",
       "seed": 17,
       "priority": "SHOULD",
-      "family_index": 7,
+      "family_index": 8,
       "estimated_family_hours": 1,
-      "queue_index": 65
+      "queue_index": 80
     },
     {
       "run_id": "PN__chest__f0__pjitter_20__s17",
@@ -854,9 +1049,9 @@
       "prompt": "jitter_20",
       "seed": 17,
       "priority": "SHOULD",
-      "family_index": 7,
+      "family_index": 8,
       "estimated_family_hours": 1,
-      "queue_index": 66
+      "queue_index": 81
     },
     {
       "run_id": "EF__all__f0__pnone__s0",
@@ -867,9 +1062,9 @@
       "prompt": "none",
       "seed": 0,
       "priority": "SHOULD",
-      "family_index": 8,
+      "family_index": 9,
       "estimated_family_hours": 0,
-      "queue_index": 67
+      "queue_index": 82
     },
     {
       "run_id": "FA__all__f0__pnone__s0",
@@ -880,9 +1075,9 @@
       "prompt": "none",
       "seed": 0,
       "priority": "SHOULD",
-      "family_index": 9,
+      "family_index": 10,
       "estimated_family_hours": 0,
-      "queue_index": 68
+      "queue_index": 83
     },
     {
       "run_id": "QF__all__f0__pnone__s0",
@@ -893,9 +1088,9 @@
       "prompt": "none",
       "seed": 0,
       "priority": "SHOULD",
-      "family_index": 10,
+      "family_index": 11,
       "estimated_family_hours": 0,
-      "queue_index": 69
+      "queue_index": 84
     },
     {
       "run_id": "B5__kvasir__f5__pnone__s17",
@@ -906,9 +1101,9 @@
       "prompt": "none",
       "seed": 17,
       "priority": "NICE",
-      "family_index": 11,
+      "family_index": 12,
       "estimated_family_hours": 4,
-      "queue_index": 70
+      "queue_index": 85
     },
     {
       "run_id": "B5__kvasir__f5__pnone__munet_pretrained__s17",
@@ -919,9 +1114,9 @@
       "prompt": "none",
       "seed": 17,
       "priority": "NICE",
-      "family_index": 11,
+      "family_index": 12,
       "estimated_family_hours": 4,
-      "queue_index": 71
+      "queue_index": 86
     },
     {
       "run_id": "B5__kvasir__f5__pnoisy_box__s17",
@@ -932,9 +1127,9 @@
       "prompt": "noisy_box",
       "seed": 17,
       "priority": "NICE",
-      "family_index": 11,
+      "family_index": 12,
       "estimated_family_hours": 4,
-      "queue_index": 72
+      "queue_index": 87
     },
     {
       "run_id": "B5__isic__f5__pnone__s17",
@@ -945,9 +1140,9 @@
       "prompt": "none",
       "seed": 17,
       "priority": "NICE",
-      "family_index": 11,
+      "family_index": 12,
       "estimated_family_hours": 4,
-      "queue_index": 73
+      "queue_index": 88
     },
     {
       "run_id": "B5__isic__f5__pnone__munet_pretrained__s17",
@@ -958,9 +1153,9 @@
       "prompt": "none",
       "seed": 17,
       "priority": "NICE",
-      "family_index": 11,
+      "family_index": 12,
       "estimated_family_hours": 4,
-      "queue_index": 74
+      "queue_index": 89
     },
     {
       "run_id": "B5__isic__f5__pnoisy_box__s17",
@@ -971,9 +1166,9 @@
       "prompt": "noisy_box",
       "seed": 17,
       "priority": "NICE",
-      "family_index": 11,
+      "family_index": 12,
       "estimated_family_hours": 4,
-      "queue_index": 75
+      "queue_index": 90
     },
     {
       "run_id": "B5__chest__f5__pnone__s17",
@@ -984,9 +1179,9 @@
       "prompt": "none",
       "seed": 17,
       "priority": "NICE",
-      "family_index": 11,
+      "family_index": 12,
       "estimated_family_hours": 4,
-      "queue_index": 76
+      "queue_index": 91
     },
     {
       "run_id": "B5__chest__f5__pnone__munet_pretrained__s17",
@@ -997,9 +1192,9 @@
       "prompt": "none",
       "seed": 17,
       "priority": "NICE",
-      "family_index": 11,
+      "family_index": 12,
       "estimated_family_hours": 4,
-      "queue_index": 77
+      "queue_index": 92
     },
     {
       "run_id": "B5__chest__f5__pnoisy_box__s17",
@@ -1010,9 +1205,9 @@
       "prompt": "noisy_box",
       "seed": 17,
       "priority": "NICE",
-      "family_index": 11,
+      "family_index": 12,
       "estimated_family_hours": 4,
-      "queue_index": 78
+      "queue_index": 93
     }
   ]
 }
