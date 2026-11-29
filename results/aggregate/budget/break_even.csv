@@ -1,0 +1,10 @@
+dataset,cost_ratio,prompt_only_dice,smallest_fraction_matching,masks,break_even_deploy_size
+kvasir,5,0.8333,50,352,1760
+kvasir,10,0.8333,50,352,3520
+kvasir,20,0.8333,50,352,7040
+isic,5,0.8701,25,649,3245
+isic,10,0.8701,25,649,6490
+isic,20,0.8701,25,649,12980
+chest,5,0.7953,5,26,130
+chest,10,0.7953,5,26,260
+chest,20,0.7953,5,26,520

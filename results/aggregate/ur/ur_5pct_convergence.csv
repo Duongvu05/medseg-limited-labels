@@ -1,0 +1,4 @@
+dataset,label_fraction,patience_15_test_dice,long_run_test_dice,long_run_best_epoch,note
+kvasir,5,0.4932,0.4932,,patience 100 gives the identical result (same best checkpoint)
+chest,5,0.647,0.9333,52,"run stopped by hand after epoch 52 with no better validation checkpoint. Test Dice from the saved best checkpoint"
+isic,5,0.744,0.8084,98,"run stopped by hand at about epoch 99 of 100. Test Dice from the best checkpoint at epoch 98"
