@@ -64,21 +64,21 @@ Deep learning has since become the dominant paradigm. Fully convolutional networ
 
 Despite this progress, these approaches face three challenges when annotation is scarce. \textbf{First}, supervised networks remain data hungry. Every mask requires an expert to trace the structure, inspect its boundary, and resolve ambiguous pixels, and this effort is repeated for every image and every target. \textbf{Second}, both ImageNet transfer and SAM rely on features learned from natural photographs. Their benefit for medical images is not uniform \cite{raghu2019transfusion}, and the zero-shot accuracy of SAM varies widely across modalities and prompt types \cite{mazurowski2023samstudy}. Its performance also depends on prompts that must come from a user at test time, so the quality of those prompts becomes part of the method. \textbf{Third}, these model families are usually evaluated on different datasets, splits, and label budgets, often at a single label budget. As a result, it is difficult to decide which family to choose when only a few masks are available.
 
-We organize the paper around three questions.
+These limitations raise three fundamental questions:
 
 \begin{itemize}
-    \item \textbf{RQ1.} What does ImageNet initialization contribute when the architecture, optimizer, learning rate, and training procedure are fixed?
-    \item \textbf{RQ2.} Can a frozen foundation model replace training masks when its box is generated automatically, and how should a fixed budget be split between training masks and inference-time prompts?
-    \item \textbf{RQ3.} How does the dataset domain change the answer to the first two questions?
+    \item \textbf{RQ1.} \emph{Given that ImageNet transfer benefits medical domains unevenly, what does ImageNet initialization contribute when the architecture, optimizer, learning rate, and training procedure are fixed?}
+    \item \textbf{RQ2.} \emph{Given that supervised networks are data hungry and SAM requires prompts at test time, can a frozen foundation model replace training masks when its box is generated automatically, and how should a fixed budget be split between training masks and inference-time prompts?}
+    \item \textbf{RQ3.} \emph{Given that model families are often evaluated under inconsistent datasets, splits, and label budgets, how does the dataset domain change the answers to the first two questions?}
 \end{itemize}
 
-The contributions are as follows.
+This paper addresses these questions with four contributions.
 
 \begin{itemize}
-    \item We separate automatic image-only segmentation from prompt-guided segmentation with target-derived prompts.
-    \item We isolate the effect of initialization with matched ResNet-34 U-Nets trained from random and ImageNet weights.
-    \item We analyze when an automatic U-Net-to-SAM pipeline and selective prompting help or fail across three domains.
-    \item We translate the results into an explicit workload view based on training masks, prompted images, and automatic inferences.
+    \item We separate automatic image-only segmentation from prompt-guided segmentation with target-derived prompts (RQ2).
+    \item We isolate the effect of initialization with matched ResNet-34 U-Nets trained from random and ImageNet weights (RQ1).
+    \item We analyze when an automatic U-Net-to-SAM pipeline and selective prompting help or fail across three domains (RQ2 and RQ3).
+    \item We translate the results into an explicit workload view based on training masks, prompted images, and automatic inferences (RQ2 and RQ3).
 \end{itemize}
 
 \section{Related Work}
