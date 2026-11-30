@@ -664,64 +664,119 @@ def prompt_noise(values: dict, output: Path) -> None:
     plt.close(figure)
 
 
-def appendix_tables(output: Path) -> None:
-    """Write the two appendix tables (full-label IoU and HD95, Dice at every fraction)."""
-    rows = {
+def _run_rows() -> dict:
+    """Mean metrics of every aggregated run keyed by dataset, model, fraction and prompt."""
+    return {
         (r["dataset"], r["model"], int(r["label_fraction"]), r["prompt"]): r
         for r in _read(RESULTS / "aggregate/main_table.csv")
     }
+
+
+def _random_init(dataset: str, fraction: int) -> dict:
+    """Summary of the ResNet-34 random-initialisation run (UR)."""
+    path = RUNS / f"UR__{dataset}__f{fraction}__pnone__s17" / "summary.json"
+    return json.loads(path.read_text())
+
+
+def _random_init_full_label(dataset: str) -> dict[str, float]:
+    """Dice, IoU and HD95 of the UR run at full labels, with empty predictions scored 1.0."""
+    path = RUNS / f"UR__{dataset}__f100__pnone__s17" / "metrics_per_image.csv"
+    rows = [r for r in _read(path) if r.get("split", "test") == "test"]
+    hd95 = []
+    for row in rows:
+        value = float(row["hd95_norm"])
+        if float(row.get("pred_empty", 0) or 0) > 0 or not np.isfinite(value):
+            value = 1.0
+        hd95.append(value)
+    return {
+        "dice": float(np.mean([float(r["dice"]) for r in rows])),
+        "iou": float(np.mean([float(r["iou"]) for r in rows])),
+        "hd95_norm": float(np.mean(hd95)),
+    }
+
+
+def _rank_marks(numbers: list[float], higher_is_better: bool) -> list[str]:
+    """Format numbers with the best in bold and the second best underlined."""
+    order = sorted(range(len(numbers)), key=lambda i: numbers[i], reverse=higher_is_better)
+    texts = [f"{value:.3f}" for value in numbers]
+    texts[order[0]] = f"\\textbf{{{texts[order[0]]}}}"
+    if len(order) > 2:
+        texts[order[1]] = f"\\underline{{{texts[order[1]]}}}"
+    return texts
+
+
+def main_table_tex(output: Path) -> None:
+    """Write the full-label table. Methods are ranked inside each track, never across tracks."""
     names = [
         ("kvasir", "Kvasir-SEG"),
         ("isic", "ISIC 2018"),
         ("chest", "Chest X-ray (Montgomery + Shenzhen)"),
     ]
-
-    def random_init(dataset: str, fraction: int) -> dict:
-        return json.loads(
-            (RUNS / f"UR__{dataset}__f{fraction}__pnone__s17" / "summary.json").read_text()
-        )
-
+    caption = (
+        "Full-label comparison. The U-Net models see only the image. Both SAM models receive a "
+        "noisy box derived from the reference mask, so the SAM rows are target-derived "
+        "prompt-guided results. The best and second-best results are in \\textbf{bold} and "
+        "\\underline{underlined} within each track and are never compared across tracks. "
+        "Empty predictions receive a normalized HD95 of 1.0."
+    )
     out = [
-        "\\begin{table}[t]\n\\centering\n\\caption{Full-label comparison with IoU and HD95. The U-Net models see only the image. Both SAM models receive a noisy box derived from the reference mask, so the SAM rows are target-derived prompt-guided results. Empty predictions receive a normalized HD95 of 1.0. The UR row at 100\\% labels uses the standard recipe.}\n\\label{tab:appendix_main}\n\\setlength{\\tabcolsep}{6pt}\n\\begin{tabular}{lccc}\n\\toprule"
+        "\\begin{table}[t]\n\\centering\n\\caption{%s}\n\\label{tab:main}\n"
+        "\\setlength{\\tabcolsep}{6pt}\n\\begin{tabular}{lccc}\n\\toprule" % caption
     ]
     for index, (dataset, name) in enumerate(names):
         if index:
             out.append("\\midrule")
         out.append(
-            "\\multicolumn{4}{c}{\\textbf{%s}}\\\\\n\\midrule\nMethod & Dice$\\uparrow$ & IoU$\\uparrow$ & HD95$\\downarrow$\\\\\n\\midrule"
-            % name
+            "\\multicolumn{4}{c}{\\textbf{%s}}\\\\\n\\midrule\n"
+            "Method & Dice$\\uparrow$ & IoU$\\uparrow$ & HD95$\\downarrow$\\\\\n\\midrule" % name
         )
-        lines = [
-            ("U-Net scratch", rows[(dataset, "unet_scratch", 100, "none")]),
-            ("U-Net ResNet-34 random", None),
-            ("U-Net ResNet-34 ImageNet", rows[(dataset, "unet_pretrained", 100, "none")]),
-            ("SAM frozen, noisy box", rows[(dataset, "sam_frozen", 0, "noisy_box")]),
-            ("SAM adapted, noisy box", rows[(dataset, "sam_adapted", 100, "noisy_box")]),
+        compact = {
+            r["method"]: r
+            for r in _read(RESULTS / "aggregate/inference/main_table_compact.csv")
+            if r["dataset"] == dataset
+        }
+        random = _random_init_full_label(dataset)
+        tracks = [
+            [
+                ("U-Net scratch", compact["U-Net scratch"]),
+                ("U-Net ResNet-34 random", random),
+                ("U-Net ResNet-34 ImageNet", compact["U-Net ImageNet"]),
+            ],
+            [
+                ("SAM frozen, noisy box", compact["SAM frozen"]),
+                ("SAM adapted, noisy box", compact["SAM adapted"]),
+            ],
         ]
-        for label, row in lines:
-            if row is None:
-                summary = random_init(dataset, 100)
-                dice, iou, hd95 = (
-                    summary["dice_mean"],
-                    summary["iou_mean"],
-                    summary["hd95_norm_mean"],
+        for track_index, track in enumerate(tracks):
+            if track_index:
+                out.append("\\cmidrule(lr){1-4}")
+            columns = [
+                _rank_marks([float(row[key]) for _, row in track], higher)
+                for key, higher in (
+                    ("dice", True),
+                    ("iou", True),
+                    ("hd95_norm", False),
                 )
-            else:
-                dice, iou, hd95 = (
-                    float(row["dice_mean"]),
-                    float(row["iou_mean"]),
-                    float(row["hd95_norm_mean"]),
-                )
-            out.append("%s & %.3f & %.3f & %.3f\\\\" % (label, dice, iou, hd95))
+            ]
+            for position, (label, _) in enumerate(track):
+                dice, iou, hd95 = (column[position] for column in columns)
+                out.append(f"{label} & {dice} & {iou} & {hd95}\\\\")
     out.append("\\bottomrule\n\\end{tabular}\n\\end{table}\n")
+    output.write_text("\n".join(out))
+
+
+def appendix_tables(output: Path) -> None:
+    """Write the appendix table with the mean test Dice at every label fraction."""
+    rows = _run_rows()
+    datasets = ["kvasir", "isic", "chest"]
     long_runs = {
         r["dataset"]: float(r["long_run_test_dice"])
         for r in _read(RESULTS / "aggregate/ur/ur_5pct_convergence.csv")
     }
-    out.append(
+    out = [
         "\\begin{table}[t]\n\\centering\n\\caption{Mean test Dice at every label fraction. SAM adapted uses a noisy box derived from the reference mask. The UR value at 5\\% labels is the longer run described in the setup, stopped by hand on chest and ISIC.}\n\\label{tab:appendix_budget}\n\\setlength{\\tabcolsep}{4pt}\n\\begin{tabular}{llcccc}\n\\toprule\nDataset & Labels & US & UR & UP & SAM adapted\\\\\n\\midrule"
-    )
-    for index, (dataset, _) in enumerate(names):
+    ]
+    for index, dataset in enumerate(datasets):
         if index:
             out.append("\\midrule")
         short = {"kvasir": "Kvasir", "isic": "ISIC", "chest": "Chest"}[dataset]
@@ -730,7 +785,9 @@ def appendix_tables(output: Path) -> None:
             pretrained = float(rows[(dataset, "unet_pretrained", fraction, "none")]["dice_mean"])
             adapted = float(rows[(dataset, "sam_adapted", fraction, "noisy_box")]["dice_mean"])
             random = (
-                long_runs[dataset] if fraction == 5 else random_init(dataset, fraction)["dice_mean"]
+                long_runs[dataset]
+                if fraction == 5
+                else _random_init(dataset, fraction)["dice_mean"]
             )
             out.append(
                 "%s & %d\\%% & %.3f & %.3f & %.3f & %.3f\\\\"
@@ -753,6 +810,7 @@ def main() -> None:
     partial_prompt(out / "partial_prompt")
     workload(values, out / "workload")
     cross_site(out / "cross_site")
+    main_table_tex(REPO_ROOT / "report/main_table.tex")
     appendix_tables(REPO_ROOT / "report/appendix_tables.tex")
 
 

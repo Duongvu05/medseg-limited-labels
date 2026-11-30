@@ -1,0 +1,42 @@
+\begin{table}[t]
+\centering
+\caption{Full-label comparison. The U-Net models see only the image. Both SAM models receive a noisy box derived from the reference mask, so the SAM rows are target-derived prompt-guided results. The best and second-best results are in \textbf{bold} and \underline{underlined} within each track and are never compared across tracks. Empty predictions receive a normalized HD95 of 1.0.}
+\label{tab:main}
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{lccc}
+\toprule
+\multicolumn{4}{c}{\textbf{Kvasir-SEG}}\\
+\midrule
+Method & Dice$\uparrow$ & IoU$\uparrow$ & HD95$\downarrow$\\
+\midrule
+U-Net scratch & 0.738 & 0.623 & 0.134\\
+U-Net ResNet-34 random & \underline{0.794} & \underline{0.702} & \underline{0.108}\\
+U-Net ResNet-34 ImageNet & \textbf{0.882} & \textbf{0.819} & \textbf{0.064}\\
+\cmidrule(lr){1-4}
+SAM frozen, noisy box & 0.833 & 0.754 & 0.068\\
+SAM adapted, noisy box & \textbf{0.871} & \textbf{0.780} & \textbf{0.045}\\
+\midrule
+\multicolumn{4}{c}{\textbf{ISIC 2018}}\\
+\midrule
+Method & Dice$\uparrow$ & IoU$\uparrow$ & HD95$\downarrow$\\
+\midrule
+U-Net scratch & 0.849 & 0.768 & 0.085\\
+U-Net ResNet-34 random & \underline{0.875} & \underline{0.798} & \underline{0.061}\\
+U-Net ResNet-34 ImageNet & \textbf{0.883} & \textbf{0.807} & \textbf{0.054}\\
+\cmidrule(lr){1-4}
+SAM frozen, noisy box & 0.870 & 0.781 & 0.062\\
+SAM adapted, noisy box & \textbf{0.887} & \textbf{0.804} & \textbf{0.048}\\
+\midrule
+\multicolumn{4}{c}{\textbf{Chest X-ray (Montgomery + Shenzhen)}}\\
+\midrule
+Method & Dice$\uparrow$ & IoU$\uparrow$ & HD95$\downarrow$\\
+\midrule
+U-Net scratch & \underline{0.959} & \underline{0.923} & 0.018\\
+U-Net ResNet-34 random & 0.957 & 0.920 & \underline{0.017}\\
+U-Net ResNet-34 ImageNet & \textbf{0.961} & \textbf{0.926} & \textbf{0.016}\\
+\cmidrule(lr){1-4}
+SAM frozen, noisy box & 0.795 & 0.669 & 0.097\\
+SAM adapted, noisy box & \textbf{0.918} & \textbf{0.851} & \textbf{0.030}\\
+\bottomrule
+\end{tabular}
+\end{table}

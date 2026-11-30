@@ -1,45 +1,5 @@
 \begin{table}[t]
 \centering
-\caption{Full-label comparison with IoU and HD95. The U-Net models see only the image. Both SAM models receive a noisy box derived from the reference mask, so the SAM rows are target-derived prompt-guided results. Empty predictions receive a normalized HD95 of 1.0. The UR row at 100\% labels uses the standard recipe.}
-\label{tab:appendix_main}
-\setlength{\tabcolsep}{6pt}
-\begin{tabular}{lccc}
-\toprule
-\multicolumn{4}{c}{\textbf{Kvasir-SEG}}\\
-\midrule
-Method & Dice$\uparrow$ & IoU$\uparrow$ & HD95$\downarrow$\\
-\midrule
-U-Net scratch & 0.738 & 0.623 & 0.134\\
-U-Net ResNet-34 random & 0.794 & 0.702 & 0.095\\
-U-Net ResNet-34 ImageNet & 0.882 & 0.819 & inf\\
-SAM frozen, noisy box & 0.833 & 0.754 & 0.068\\
-SAM adapted, noisy box & 0.871 & 0.780 & 0.045\\
-\midrule
-\multicolumn{4}{c}{\textbf{ISIC 2018}}\\
-\midrule
-Method & Dice$\uparrow$ & IoU$\uparrow$ & HD95$\downarrow$\\
-\midrule
-U-Net scratch & 0.849 & 0.768 & 0.085\\
-U-Net ResNet-34 random & 0.875 & 0.798 & 0.061\\
-U-Net ResNet-34 ImageNet & 0.883 & 0.807 & 0.054\\
-SAM frozen, noisy box & 0.870 & 0.781 & 0.062\\
-SAM adapted, noisy box & 0.887 & 0.804 & 0.048\\
-\midrule
-\multicolumn{4}{c}{\textbf{Chest X-ray (Montgomery + Shenzhen)}}\\
-\midrule
-Method & Dice$\uparrow$ & IoU$\uparrow$ & HD95$\downarrow$\\
-\midrule
-U-Net scratch & 0.959 & 0.923 & 0.018\\
-U-Net ResNet-34 random & 0.957 & 0.920 & 0.017\\
-U-Net ResNet-34 ImageNet & 0.961 & 0.926 & 0.016\\
-SAM frozen, noisy box & 0.795 & 0.669 & 0.097\\
-SAM adapted, noisy box & 0.918 & 0.851 & 0.030\\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\begin{table}[t]
-\centering
 \caption{Mean test Dice at every label fraction. SAM adapted uses a noisy box derived from the reference mask. The UR value at 5\% labels is the longer run described in the setup, stopped by hand on chest and ISIC.}
 \label{tab:appendix_budget}
 \setlength{\tabcolsep}{4pt}
