@@ -64,13 +64,7 @@ Deep learning has since become the dominant paradigm. Fully convolutional networ
 
 Despite this progress, these approaches face three challenges when annotation is scarce. \textbf{First}, supervised networks remain data hungry. Every mask requires an expert to trace the structure, inspect its boundary, and resolve ambiguous pixels, and this effort is repeated for every image and every target. \textbf{Second}, both ImageNet transfer and SAM rely on features learned from natural photographs. Their benefit for medical images is not uniform \cite{raghu2019transfusion}, and the zero-shot accuracy of SAM varies widely across modalities and prompt types \cite{mazurowski2023samstudy}. Its performance also depends on prompts that must come from a user at test time, so the quality of those prompts becomes part of the method. \textbf{Third}, these model families are usually evaluated on different datasets, splits, and label budgets, often at a single label budget. As a result, it is difficult to decide which family to choose when only a few masks are available.
 
-These limitations raise three fundamental questions:
-
-\begin{itemize}
-    \item \textbf{RQ1.} \emph{Given that ImageNet transfer benefits medical domains unevenly, what does ImageNet initialization contribute when the architecture, optimizer, learning rate, and training procedure are fixed?}
-    \item \textbf{RQ2.} \emph{Given that supervised networks are data hungry and SAM requires prompts at test time, can a frozen foundation model replace training masks when its box is generated automatically, and how should a fixed budget be split between training masks and inference-time prompts?}
-    \item \textbf{RQ3.} \emph{Given that model families are often evaluated under inconsistent datasets, splits, and label budgets, how does the dataset domain change the answers to the first two questions?}
-\end{itemize}
+These limitations raise three fundamental questions: (RQ1) \emph{What does ImageNet initialization contribute when the architecture and training recipe remain fixed?} (RQ2) \emph{Can frozen SAM with an automatically generated box at test time replace training masks?} \emph{How should a fixed budget be split between training masks and inference-time prompts?} (RQ3) \emph{How does the imaging domain change the answers to the first two questions?}
 
 This paper addresses these questions with four contributions.
 
