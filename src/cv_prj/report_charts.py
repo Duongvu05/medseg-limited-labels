@@ -195,8 +195,9 @@ def main_dice(values: dict, unet: dict, output: Path) -> None:
 
 def efficiency(values: dict, unet: dict, output: Path) -> None:
     plt = _style()
-    figure, (top, bottom) = plt.subplots(2, 1, figsize=(WIDTH, 3.6), sharex=True)
+    figure, (top, bottom) = plt.subplots(1, 2, figsize=(WIDTH, 1.9))
     xs = list(range(len(FRACTIONS)))
+    frozen_x = -1.3
     for dataset, name in DATASETS:
         color, marker = DATASET_STYLE[dataset]
         top.plot(
@@ -232,7 +233,7 @@ def efficiency(values: dict, unet: dict, output: Path) -> None:
             zorder=3,
         )
         bottom.scatter(
-            [-1],
+            [frozen_x],
             [values[(dataset, "sam_frozen", 0, "noisy_box")]],
             marker="s",
             s=14,
@@ -242,15 +243,19 @@ def efficiency(values: dict, unet: dict, output: Path) -> None:
             label=f"{name}, frozen (0 masks)",
             zorder=4,
         )
-    top.set_title("(a) Automatic, image only. Solid ImageNet, dashed random", pad=2, fontsize=FONT)
-    bottom.set_title(
-        "(b) Prompt-guided, noisy box. Line adapted, square frozen", pad=2, fontsize=FONT
-    )
-    bottom.set_xticks([-1] + xs, ["0"] + [str(f) for f in FRACTIONS])
-    bottom.set_xlabel("Labeled training images (%)")
+    small = FONT - 1.5
+    top.set_title("(a) Automatic\nsolid UP, dashed UR", pad=2, fontsize=small)
+    bottom.set_title("(b) Prompt-guided\nline adapted, square frozen", pad=2, fontsize=small)
+    top.set_xticks(xs, [str(f) for f in FRACTIONS])
+    bottom.set_xticks([frozen_x, *xs], ["0\n(frozen)", *[str(f) for f in FRACTIONS]])
+    bottom.axvline(-0.6, color="#999999", linewidth=0.6, linestyle=":", zorder=1)
+    bottom.set_xlim(-1.8, len(FRACTIONS) - 0.6)
+    top.set_xlim(-0.4, len(FRACTIONS) - 0.6)
     for axis in (top, bottom):
-        axis.set_ylabel("Mean Dice")
+        axis.tick_params(axis="x", labelsize=FONT - 2.5)
         _grid(axis)
+    top.set_ylabel("Mean Dice")
+    figure.supxlabel("Labeled training images (%)", fontsize=FONT, y=0.0)
     top.set_ylim(0.4, 1.0)
     bottom.set_ylim(0.7, 1.0)
     from matplotlib.lines import Line2D
@@ -277,7 +282,7 @@ def efficiency(values: dict, unet: dict, output: Path) -> None:
         columnspacing=1.0,
         fontsize=FONT - 1,
     )
-    figure.tight_layout(pad=0.2, h_pad=0.8, rect=(0, 0, 1, 0.95))
+    figure.tight_layout(pad=0.2, w_pad=0.6, rect=(0, 0.04, 1, 0.9))
     _save(figure, output)
     plt.close(figure)
 
