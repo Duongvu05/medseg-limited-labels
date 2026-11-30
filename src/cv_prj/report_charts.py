@@ -1,7 +1,11 @@
-"""Single-column charts for the revised report.
+"""Single-column charts for the report.
 
-Every chart is drawn at the printed width of one IEEE column (3.5 in).
+Every chart is drawn at the printed width of one IEEE column (3.5 in) with serif fonts,
+so the text matches the paper and nothing is rescaled. Each method keeps one colour and
+marker in every figure, so identity never depends on colour alone.
 
+- prompt_comparison: frozen and adapted SAM with box, noisy box and point prompts.
+- prompt_noise: frozen SAM Dice against box jitter.
 - main_dice: full-label Dice for the automatic and prompt-guided methods.
 - efficiency: Dice against the labeled fraction, U-Net panel above SAM panel.
 - pretraining_gap: ImageNet minus random initialisation of the same ResNet-34 U-Net.
@@ -21,13 +25,64 @@ from pathlib import Path
 
 import numpy as np
 
-from .common import REPO_ROOT
-from .paper_figures import DATASETS, FONT, METHODS, WIDTH, _grid, _save, _style, load
+from .common import DATASETS, REPO_ROOT
+
+FRACTIONS = [5, 10, 25, 50, 100]
 
 RESULTS = REPO_ROOT / "results"
-FRACTIONS = [5, 10, 25, 50, 100]
+RUNS = RESULTS / "runs"
+WIDTH = 3.5
+FONT = 8
+METHODS = {
+    "sam_frozen": ("SAM frozen", "#2a78d6", "s"),
+    "sam_adapted": ("SAM adapted", "#eb6834", "o"),
+    "unet_scratch": ("U-Net scratch", "#1baf7a", "^"),
+    "unet_pretrained": ("U-Net ImageNet", "#eda100", "D"),
+    "unet_random": ("U-Net ResNet-34 random", "#8a63d2", "v"),
+}
 DATASET_STYLE = {"kvasir": ("#e87ba4", "o"), "isic": ("#008300", "s"), "chest": ("#6250d6", "^")}
 BLUE, RED, GREY = "#2a78d6", "#d62728", "#7a7a7a"
+
+
+def _style():
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    plt.rcParams.update({
+        "font.family": "serif",
+        "font.serif": ["Times New Roman", "Times", "Nimbus Roman", "STIXGeneral", "DejaVu Serif"],
+        "mathtext.fontset": "stix",
+        "font.size": FONT,
+        "axes.titlesize": FONT,
+        "axes.labelsize": FONT,
+        "xtick.labelsize": FONT - 1,
+        "ytick.labelsize": FONT - 1,
+        "legend.fontsize": FONT,
+        "axes.spines.top": False,
+        "axes.spines.right": False,
+    })
+    return plt
+
+
+def _grid(axis):
+    axis.grid(axis="y", color="#e2e2e2", linewidth=0.5, zorder=0)
+    axis.tick_params(length=2, pad=1.5)
+
+
+def _save(figure, output: Path) -> None:
+    output.parent.mkdir(parents=True, exist_ok=True)
+    figure.savefig(output.with_suffix(".pdf"), bbox_inches="tight", pad_inches=0.01)
+    figure.savefig(output.with_suffix(".png"), dpi=300, bbox_inches="tight", pad_inches=0.01)
+
+
+def load(path: Path) -> dict[tuple[str, str, int, str], float]:
+    values = {}
+    with path.open() as handle:
+        for row in csv.DictReader(handle):
+            values[(row["dataset"], row["model"], int(row["label_fraction"]), row["prompt"])] = float(row["dice_mean"])
+    return values
 
 
 def _read(path: Path) -> list[dict]:
@@ -42,16 +97,11 @@ def unet_values(values: dict) -> dict[tuple[str, str, int], float]:
         for fraction in FRACTIONS:
             out[(dataset, "unet_scratch", fraction)] = values[(dataset, "unet_scratch", fraction, "none")]
             out[(dataset, "unet_pretrained", fraction)] = values[(dataset, "unet_pretrained", fraction, "none")]
-            summary = json.loads((RESULTS / "lab_light" / f"UR__{dataset}__f{fraction}__pnone__s17" / "summary.json").read_text())
+            summary = json.loads((RUNS / f"UR__{dataset}__f{fraction}__pnone__s17" / "summary.json").read_text())
             out[(dataset, "unet_random", fraction)] = float(summary["dice_mean"])
     for row in _read(RESULTS / "aggregate/ur/ur_5pct_convergence.csv"):
         out[(row["dataset"], "unet_random", 5)] = float(row["long_run_test_dice"])
     return out
-
-
-def _legend_top(figure, axis_or_handles, ncol=3, y=1.0):
-    handles, labels = axis_or_handles.get_legend_handles_labels()
-    figure.legend(handles, labels, loc="upper center", ncol=ncol, frameon=False, bbox_to_anchor=(0.5, y), handlelength=1.6, columnspacing=0.9, fontsize=FONT - 1)
 
 
 def main_dice(values: dict, unet: dict, output: Path) -> None:
@@ -181,7 +231,7 @@ def partial_prompt(output: Path) -> None:
 
 def workload(values: dict, output: Path, deploy: int = 1000) -> None:
     plt = _style()
-    n_train = json.loads((RESULTS / "pod_light/n_train_masks.json").read_text())
+    n_train = json.loads((RUNS / "n_train_masks.json").read_text())
     partial = {(r["dataset"], int(r["label_fraction"]), float(r["prompt_share"])): float(r["entropy_selected"]) for r in _read(RESULTS / "aggregate/budget/partial_prompt.csv")}
     figure, axes = plt.subplots(3, 1, figsize=(WIDTH, 4.0), sharex=True)
     colors = {"masks": "#7a4f9a", "prompts": "#eb6834", "auto": "#2a9d8f"}
@@ -240,10 +290,102 @@ def cross_site(output: Path) -> None:
     plt.close(figure)
 
 
+def prompt_comparison(values: dict, output: Path) -> None:
+    import numpy as np
+
+    plt = _style()
+    prompts = [("box", "Box"), ("noisy_box", "Noisy\nbox"), ("point", "Point")]
+    series = [("sam_frozen", 0), ("sam_adapted", 100)]
+    figure, axes = plt.subplots(1, 3, figsize=(WIDTH, 1.9), sharey=True)
+    x = np.arange(len(prompts))
+    width = 0.38
+    for axis, (dataset, name) in zip(axes, DATASETS):
+        for index, (model, fraction) in enumerate(series):
+            label, color, _ = METHODS[model]
+            heights = [values[(dataset, model, fraction, prompt)] for prompt, _ in prompts]
+            axis.bar(x + (index - 0.5) * (width + 0.03), heights, width, color=color, label=label, zorder=2)
+        axis.set_title(name, pad=2)
+        axis.set_xticks(x, [text for _, text in prompts])
+        axis.set_ylim(0, 1.0)
+        _grid(axis)
+    axes[0].set_ylabel("Mean Dice")
+    handles, labels = axes[0].get_legend_handles_labels()
+    figure.legend(handles, labels, loc="upper center", ncol=2, frameon=False, bbox_to_anchor=(0.5, 1.0), handlelength=1.2)
+    figure.tight_layout(pad=0.1, w_pad=0.3, rect=(0, 0, 1, 0.88))
+    _save(figure, output)
+    plt.close(figure)
+
+
+def prompt_noise(values: dict, output: Path) -> None:
+    plt = _style()
+    jitters = [0, 5, 10, 20]
+    # Datasets get their own hues (palette slots 5 to 7) so they never reuse a method color.
+    styles = {"kvasir": ("#e87ba4", "o"), "isic": ("#008300", "s"), "chest": ("#6250d6", "^")}
+    figure, axis = plt.subplots(figsize=(WIDTH, 1.6))
+    for dataset, name in DATASETS:
+        color, marker = styles[dataset]
+        ys = [values[(dataset, "sam_noise", 0, f"jitter_{j}")] for j in jitters]
+        axis.plot(jitters, ys, marker=marker, markersize=3.5, linewidth=1.0, color=color, label=name, zorder=3)
+    axis.set_xticks(jitters)
+    axis.set_xlabel("Box jitter per side (%)")
+    axis.set_ylabel("Mean Dice")
+    _grid(axis)
+    axis.legend(frameon=False, loc="lower left", handlelength=1.6)
+    figure.tight_layout(pad=0.1)
+    _save(figure, output)
+    plt.close(figure)
+
+
+def appendix_tables(output: Path) -> None:
+    """Write the two appendix tables (full-label IoU and HD95, Dice at every fraction)."""
+    rows = {(r["dataset"], r["model"], int(r["label_fraction"]), r["prompt"]): r for r in _read(RESULTS / "aggregate/main_table.csv")}
+    names = [("kvasir", "Kvasir-SEG"), ("isic", "ISIC 2018"), ("chest", "Chest X-ray (Montgomery + Shenzhen)")]
+
+    def random_init(dataset: str, fraction: int) -> dict:
+        return json.loads((RUNS / f"UR__{dataset}__f{fraction}__pnone__s17" / "summary.json").read_text())
+
+    out = ["\\begin{table}[t]\n\\centering\n\\caption{Full-label comparison with IoU and HD95. The U-Net models see only the image. Both SAM models receive a noisy box derived from the reference mask, so the SAM rows are target-derived prompt-guided results. Empty predictions receive a normalized HD95 of 1.0. The UR row at 100\\% labels uses the standard recipe.}\n\\label{tab:appendix_main}\n\\setlength{\\tabcolsep}{6pt}\n\\begin{tabular}{lccc}\n\\toprule"]
+    for index, (dataset, name) in enumerate(names):
+        if index:
+            out.append("\\midrule")
+        out.append("\\multicolumn{4}{c}{\\textbf{%s}}\\\\\n\\midrule\nMethod & Dice$\\uparrow$ & IoU$\\uparrow$ & HD95$\\downarrow$\\\\\n\\midrule" % name)
+        lines = [
+            ("U-Net scratch", rows[(dataset, "unet_scratch", 100, "none")]),
+            ("U-Net ResNet-34 random", None),
+            ("U-Net ResNet-34 ImageNet", rows[(dataset, "unet_pretrained", 100, "none")]),
+            ("SAM frozen, noisy box", rows[(dataset, "sam_frozen", 0, "noisy_box")]),
+            ("SAM adapted, noisy box", rows[(dataset, "sam_adapted", 100, "noisy_box")]),
+        ]
+        for label, row in lines:
+            if row is None:
+                summary = random_init(dataset, 100)
+                dice, iou, hd95 = summary["dice_mean"], summary["iou_mean"], summary["hd95_norm_mean"]
+            else:
+                dice, iou, hd95 = float(row["dice_mean"]), float(row["iou_mean"]), float(row["hd95_norm_mean"])
+            out.append("%s & %.3f & %.3f & %.3f\\\\" % (label, dice, iou, hd95))
+    out.append("\\bottomrule\n\\end{tabular}\n\\end{table}\n")
+    long_runs = {r["dataset"]: float(r["long_run_test_dice"]) for r in _read(RESULTS / "aggregate/ur/ur_5pct_convergence.csv")}
+    out.append("\\begin{table}[t]\n\\centering\n\\caption{Mean test Dice at every label fraction. SAM adapted uses a noisy box derived from the reference mask. The UR value at 5\\% labels is the longer run described in the setup, stopped by hand on chest and ISIC.}\n\\label{tab:appendix_budget}\n\\setlength{\\tabcolsep}{4pt}\n\\begin{tabular}{llcccc}\n\\toprule\nDataset & Labels & US & UR & UP & SAM adapted\\\\\n\\midrule")
+    for index, (dataset, _) in enumerate(names):
+        if index:
+            out.append("\\midrule")
+        short = {"kvasir": "Kvasir", "isic": "ISIC", "chest": "Chest"}[dataset]
+        for fraction in FRACTIONS:
+            scratch = float(rows[(dataset, "unet_scratch", fraction, "none")]["dice_mean"])
+            pretrained = float(rows[(dataset, "unet_pretrained", fraction, "none")]["dice_mean"])
+            adapted = float(rows[(dataset, "sam_adapted", fraction, "noisy_box")]["dice_mean"])
+            random = long_runs[dataset] if fraction == 5 else random_init(dataset, fraction)["dice_mean"]
+            out.append("%s & %d\\%% & %.3f & %.3f & %.3f & %.3f\\\\" % (short if fraction == 5 else "", fraction, scratch, random, pretrained, adapted))
+    out.append("\\bottomrule\n\\end{tabular}\n\\end{table}\n")
+    output.write_text("\n".join(out))
+
+
 def main() -> None:
     values = load(RESULTS / "aggregate/main_table.csv")
     unet = unet_values(values)
     out = REPO_ROOT / "report/figures"
+    prompt_comparison(values, out / "prompt_comparison")
+    prompt_noise(values, out / "prompt_noise")
     main_dice(values, unet, out / "main_dice")
     efficiency(values, unet, out / "efficiency")
     pretraining_gap(unet, out / "pretraining_gap")
@@ -251,6 +393,7 @@ def main() -> None:
     partial_prompt(out / "partial_prompt")
     workload(values, out / "workload")
     cross_site(out / "cross_site")
+    appendix_tables(REPO_ROOT / "report/appendix_tables.tex")
 
 
 if __name__ == "__main__":

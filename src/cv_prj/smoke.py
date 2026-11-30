@@ -1,14 +1,10 @@
 from __future__ import annotations
 
-import json
-from pathlib import Path
-
-import numpy as np
 import torch
 
 from .common import REPO_ROOT, RUN_ROOT, atomic_json
 from .data import load_cache, load_manifest, restore_prediction
-from .metrics import synthetic_metric_tests, metric_dict
+from .metrics import metric_dict, synthetic_metric_tests
 from .models import ScratchUNet, build_unet, load_sam, prompt_from_mask, sam_adapter_forward
 
 

@@ -1,6 +1,6 @@
 """Paired inference figures for the main results table.
 
-Design from the project lead (Codex). Each figure has one row per dataset and one
+Each figure has one row per dataset and one
 column per full-label track. Every column shows the same test image. The image is
 chosen by a fixed rule before any visual inspection.
 
@@ -23,12 +23,11 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from .common import RUN_ROOT, safe_name
+from .common import DATASETS, RUN_ROOT, safe_name
 from .data import load_manifest
 from .models import prompt_from_mask
 
 SEED = 17
-DATASETS = [("kvasir", "Kvasir-SEG"), ("isic", "ISIC 2018"), ("chest", "Chest X-ray")]
 TRACKS = [
     ("US__{d}__f100__pnone__s17", "U-Net scratch", None),
     ("UP__{d}__f100__pnone__s17", "U-Net ImageNet", None),

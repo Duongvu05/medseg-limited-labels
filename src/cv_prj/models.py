@@ -8,6 +8,8 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
+from .common import DATA_ROOT
+
 
 class DoubleConv(nn.Module):
     def __init__(self, in_channels: int, out_channels: int) -> None:
@@ -87,19 +89,16 @@ def build_unet(kind: str) -> nn.Module:
 
 
 def sam_checkpoint() -> Path:
+    """Locate the SAM ViT-B checkpoint (SAM_CHECKPOINT or ``DATA_ROOT/checkpoints``)."""
     configured = os.environ.get("SAM_CHECKPOINT")
     candidates = [Path(configured)] if configured else []
-    candidates.extend(
-        [
-            Path("/home/data/medseg_data/checkpoints/sam_vit_b_01ec64.pth"),
-            Path("/home/data/medseg_data/checkpoints/sam_vit_b.pth"),
-        ]
-    )
-    candidates.extend(Path("/home/data/medseg_data/checkpoints").glob("*.pth"))
+    checkpoint_dir = DATA_ROOT / "checkpoints"
+    candidates.extend([checkpoint_dir / "sam_vit_b_01ec64.pth", checkpoint_dir / "sam_vit_b.pth"])
+    candidates.extend(checkpoint_dir.glob("*.pth"))
     for candidate in candidates:
         if candidate and candidate.exists() and candidate.stat().st_size > 100_000_000:
             return candidate
-    raise FileNotFoundError("SAM ViT-B checkpoint was not found under /home/data/medseg_data/checkpoints")
+    raise FileNotFoundError(f"SAM ViT-B checkpoint was not found under {checkpoint_dir}")
 
 
 def load_sam(device: torch.device):

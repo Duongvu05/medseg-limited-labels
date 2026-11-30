@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import contextlib
 import json
 import os
 import time
@@ -10,15 +9,14 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 import torchvision.transforms.functional as TF
-from torchvision.transforms import InterpolationMode
 from PIL import Image
 from torch.utils.data import DataLoader, Dataset
+from torchvision.transforms import InterpolationMode
 
-from .common import RUN_ROOT, atomic_json, read_csv, safe_name, seed_everything, write_csv
-from .data import MANIFEST_DIR, load_cache, load_manifest, restore_prediction
+from .common import RUN_ROOT, atomic_json, safe_name, seed_everything, write_csv
+from .data import load_cache, load_manifest, restore_prediction
 from .metrics import metric_dict
 from .models import build_unet, load_sam, predict_frozen_sam, prompt_from_mask, sam_adapter_forward
-
 
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
@@ -313,9 +311,7 @@ def run_one(cfg: dict) -> dict:
     try:
         if cfg["model"] in {"unet_scratch", "unet_pretrained", "unet_random"}:
             result = train_unet(cfg)
-        elif cfg["model"] == "sam_frozen":
-            result = run_frozen_sam(cfg)
-        elif cfg["model"] == "sam_noise":
+        elif cfg["model"] == "sam_frozen" or cfg["model"] == "sam_noise":
             result = run_frozen_sam(cfg)
         elif cfg["model"] == "sam_adapted":
             result = train_sam_adapter(cfg)
@@ -357,7 +353,6 @@ def run_cross_site(cfg: dict) -> dict:
             if source == target:
                 continue
             train_rows = [row for row in rows if row["site"] == source and row["split"] == "train"]
-            val_rows = [row for row in rows if row["site"] == source and row["split"] == "val"]
             test_rows = [row for row in rows if row["site"] == target and row["split"] == "test"]
             local = {**cfg, "run_id": cfg["run_id"] + f"__{source}_to_{target}", "model": "unet_pretrained", "dataset": "chest"}
             model = build_unet("unet_pretrained").to(DEVICE)

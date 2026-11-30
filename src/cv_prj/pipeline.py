@@ -24,10 +24,18 @@ import torch
 from scipy import ndimage
 
 from .common import RUN_ROOT, atomic_json, seed_everything
-from .data import load_cache, load_manifest, restore_prediction
+from .data import load_cache, restore_prediction
 from .metrics import metric_dict
 from .models import build_unet, load_sam, prompt_from_mask
-from .runner import DEVICE, _eval_sam_adapter, _image_and_mask, _run_dir, _save_metrics, _sam_rows, cache_embeddings
+from .runner import (
+    DEVICE,
+    _eval_sam_adapter,
+    _image_and_mask,
+    _run_dir,
+    _sam_rows,
+    _save_metrics,
+    cache_embeddings,
+)
 
 
 def _limit(rows: list[dict]) -> list[dict]:

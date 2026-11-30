@@ -6,8 +6,7 @@ from pathlib import Path
 
 import yaml
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-
+from .common import REPO_ROOT
 
 PRIORITY_ORDER = {"MUST": 0, "SHOULD": 1, "NICE": 2}
 
@@ -58,7 +57,7 @@ def expand(spec: dict) -> list[dict]:
                             )
     def order(row: dict) -> tuple:
         if row["priority"] != "MUST":
-            return (PRIORITY_ORDER[row["priority"]], row["family_index"], row["queue_index"] if "queue_index" in row else 0)
+            return (PRIORITY_ORDER[row["priority"]], row["family_index"], row.get("queue_index", 0))
         if row["experiment_id"] == "A0":
             stage = 0
         elif row["experiment_id"] == "US" and row["label_fraction"] == 100 and row["seed"] == 17:

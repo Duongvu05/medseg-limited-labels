@@ -3,7 +3,7 @@ from __future__ import annotations
 import argparse
 import json
 
-from .common import REPO_ROOT
+from .common import REPO_ROOT, RUN_ROOT
 
 
 def main() -> None:
@@ -20,7 +20,9 @@ def main() -> None:
     queue.add_argument("--only", default="", help="Comma separated experiment IDs to run")
     run = sub.add_parser("run")
     run.add_argument("run_id")
-    sub.add_parser("aggregate")
+    sub.add_parser("aggregate", help="Tables from the per-run result files")
+    sub.add_parser("budget", help="Epoch 0 audit, pipeline, partial prompt and workload tables")
+    sub.add_parser("figures", help="Single-column report charts")
     args = parser.parse_args()
     if args.command == "prepare":
         from .data import prepare_all
@@ -47,7 +49,15 @@ def main() -> None:
     elif args.command == "aggregate":
         from .aggregate import aggregate
 
-        print(json.dumps(aggregate("all", __import__("cv_prj.common", fromlist=["RUN_ROOT"]).RUN_ROOT), indent=2))
+        print(json.dumps(aggregate("all", RUN_ROOT), indent=2))
+    elif args.command == "budget":
+        from .budget import main as budget_main
+
+        budget_main()
+    elif args.command == "figures":
+        from .report_charts import main as figures_main
+
+        figures_main()
 
 
 if __name__ == "__main__":

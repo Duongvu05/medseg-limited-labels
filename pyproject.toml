@@ -1,30 +1,21 @@
 [project]
 name = "cv_prj"
 version = "0.1.0"
-description = "A modern Python project managed by uv."
+description = "Limited-label medical segmentation with U-Net and SAM on Kvasir, ISIC 2018 and chest X-ray."
 readme = "README.md"
 requires-python = ">= 3.12"
-authors = [
-    { name = "Your Name", email = "your.email@example.com" }
-]
 dependencies = [
-    "loguru>=0.7.0",
     "numpy>=1.26",
     "polars>=1.0",
     "pandas>=2.2",
     "pillow>=10.0",
-    "pyarrow>=16.0",
     "pyyaml>=6.0",
     "scipy>=1.12",
-    "scikit-image>=0.23",
-    "tqdm>=4.66",
     "torch>=2.2",
     "torchvision>=0.17",
     "segmentation-models-pytorch>=0.3.3",
     "segment-anything>=1.0",
-    "opencv-python-headless>=4.9",
     "matplotlib>=3.8",
-    "psutil>=5.9",
 ]
 
 [build-system]
@@ -33,7 +24,6 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/cv_prj"]
-include = ["src/cv_prj/.agents/**/*"]
 
 [tool.uv]
 dev-dependencies = [
@@ -51,7 +41,10 @@ src = ["src", "tests"]
 
 [tool.ruff.lint]
 select = ["E", "W", "F", "I", "UP", "B", "SIM", "N", "RUF"]
-ignore = ["E501", "N802", "N803", "N806", "B905", "SIM108"]
+ignore = ["E501", "N802", "N803", "N806", "N812", "B905", "SIM108", "UP031", "RUF005", "RUF059"]
+
+[tool.ruff.lint.per-file-ignores]
+"src/cv_prj/smoke.py" = ["F821"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["cv_prj"]

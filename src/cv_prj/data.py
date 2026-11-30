@@ -10,7 +10,6 @@ from PIL import Image
 
 from .common import DATA_ROOT, REPO_ROOT, image_id_from_row, phash_file, sha1_file, write_csv
 
-
 MANIFEST_DIR = REPO_ROOT / "manifests"
 PREPARED_ROOT = DATA_ROOT / "prepared"
 

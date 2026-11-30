@@ -22,3 +22,13 @@ checkpoints/
 dist/
 build/
 *.egg-info/
+
+# LaTeX build files and chart previews
+report/*.bbl
+report/*.blg
+report/*.fdb_latexmk
+report/*.fls
+report/figures/*.png
+report/figures/arch/*.png
+report/figures/arch/*.svg
+runs/

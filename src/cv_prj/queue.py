@@ -8,9 +8,8 @@ import sys
 import time
 from pathlib import Path
 
-from .common import RUN_ROOT, REPO_ROOT, atomic_json
+from .common import REPO_ROOT, RUN_ROOT, atomic_json
 from .registry import load_registry
-
 
 HEADROOM_MB = int(os.environ.get("MEDSEG_GPU_HEADROOM_MB", "4096"))
 MAX_RETRIES = int(os.environ.get("MEDSEG_MAX_RETRIES", "2"))
@@ -106,7 +105,6 @@ def _launch(cfg: dict, estimates: dict[str, int]) -> subprocess.Popen:
     handle.flush()
     environment = os.environ.copy()
     environment["PYTHONUNBUFFERED"] = "1"
-    environment["PATH"] = "/home/data/.local/bin:" + environment.get("PATH", "")
     process = subprocess.Popen(
         [sys.executable, "-m", "cv_prj", "run", cfg["run_id"]],
         cwd=REPO_ROOT,

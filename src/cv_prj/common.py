@@ -10,11 +10,14 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-
-DATA_ROOT = Path(os.environ.get("MEDSEG_DATA", "/home/data/medseg_data"))
-RUN_ROOT = Path(os.environ.get("MEDSEG_RUNS", "/home/data/medseg_runs"))
 REPO_ROOT = Path(__file__).resolve().parents[2]
+# Data and run outputs live outside version control. Override them with MEDSEG_DATA and MEDSEG_RUNS.
+DATA_ROOT = Path(os.environ.get("MEDSEG_DATA", REPO_ROOT / "data"))
+RUN_ROOT = Path(os.environ.get("MEDSEG_RUNS", REPO_ROOT / "runs"))
 SEEDS = (17, 29, 43)
+FRACTIONS = (5, 10, 25, 50, 100)
+# Dataset ids and the names used in figures and tables.
+DATASETS = [("kvasir", "Kvasir-SEG"), ("isic", "ISIC 2018"), ("chest", "Chest X-ray")]
 
 
 def seed_everything(seed: int) -> None:
