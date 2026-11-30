@@ -55,6 +55,7 @@ def expand(spec: dict) -> list[dict]:
                                     "estimated_family_hours": family["hours"],
                                 }
                             )
+
     def order(row: dict) -> tuple:
         if row["priority"] != "MUST":
             return (PRIORITY_ORDER[row["priority"]], row["family_index"], row.get("queue_index", 0))
@@ -70,7 +71,15 @@ def expand(spec: dict) -> list[dict]:
             stage = 4
         else:
             stage = {10: 5, 25: 6, 50: 7}.get(row["label_fraction"], 8)
-        model_order = {"unet_scratch": 0, "unet_pretrained": 1, "unet_random": 1, "sam_adapted": 2, "sam_frozen": 3, "sam_epoch0": 3, "unet_to_sam": 3}
+        model_order = {
+            "unet_scratch": 0,
+            "unet_pretrained": 1,
+            "unet_random": 1,
+            "sam_adapted": 2,
+            "sam_frozen": 3,
+            "sam_epoch0": 3,
+            "unet_to_sam": 3,
+        }
         prompt_order = {"none": 0, "box": 1, "point": 2, "noisy_box": 3}
         seed_order = {17: 0, 29: 1, 43: 2, 0: 0}
         return (
@@ -88,7 +97,10 @@ def expand(spec: dict) -> list[dict]:
     return output
 
 
-def generate(docs: str | Path = REPO_ROOT / "docs/experiment_list.md", output: str | Path = REPO_ROOT / "configs/registry.yaml") -> list[dict]:
+def generate(
+    docs: str | Path = REPO_ROOT / "docs/experiment_list.md",
+    output: str | Path = REPO_ROOT / "configs/registry.yaml",
+) -> list[dict]:
     registry = expand(read_spec(docs))
     target = Path(output)
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -113,4 +125,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-

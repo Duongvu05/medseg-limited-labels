@@ -56,7 +56,13 @@ def run_epoch0_audit(cfg: dict) -> dict:
     metrics = _eval_sam_adapter(sam, test, cfg, embeddings, "test")
     val_dice = float(np.mean([row["dice"] for row in validation]))
     result = _save_metrics(cfg, metrics, started)
-    result.update({"epoch0_val_dice": val_dice, "epoch0_val_n": len(validation), "sam_checkpoint": str(checkpoint)})
+    result.update(
+        {
+            "epoch0_val_dice": val_dice,
+            "epoch0_val_n": len(validation),
+            "sam_checkpoint": str(checkpoint),
+        }
+    )
     atomic_json(_run_dir(cfg) / "summary.json", result)
     return result
 
@@ -64,11 +70,16 @@ def run_epoch0_audit(cfg: dict) -> dict:
 def _unet_checkpoint(dataset: str, fraction: int, seed: int) -> Path:
     results = RUN_ROOT / "results"
     # The 5 percent U-Net lives in the B5 family because UP only covers 10 to 100 percent.
-    candidates = [results / f"UP__{dataset}__f{fraction}__pnone__s{seed}" / "checkpoint.pt", results / f"B5__{dataset}__f{fraction}__pnone__munet_pretrained__s{seed}" / "checkpoint.pt"]
+    candidates = [
+        results / f"UP__{dataset}__f{fraction}__pnone__s{seed}" / "checkpoint.pt",
+        results / f"B5__{dataset}__f{fraction}__pnone__munet_pretrained__s{seed}" / "checkpoint.pt",
+    ]
     for candidate in candidates:
         if candidate.exists():
             return candidate
-    raise FileNotFoundError(f"No ImageNet U-Net checkpoint for {dataset} at {fraction} percent. Tried {candidates}")
+    raise FileNotFoundError(
+        f"No ImageNet U-Net checkpoint for {dataset} at {fraction} percent. Tried {candidates}"
+    )
 
 
 def _mask_box(mask: np.ndarray, min_share: float = 0.10) -> np.ndarray | None:
@@ -94,7 +105,11 @@ def _box_iou(first: np.ndarray | None, second: np.ndarray) -> float:
     x0, y0 = max(first[0], second[0]), max(first[1], second[1])
     x1, y1 = min(first[2], second[2]), min(first[3], second[3])
     inter = max(0.0, x1 - x0) * max(0.0, y1 - y0)
-    union = (first[2] - first[0]) * (first[3] - first[1]) + (second[2] - second[0]) * (second[3] - second[1]) - inter
+    union = (
+        (first[2] - first[0]) * (first[3] - first[1])
+        + (second[2] - second[0]) * (second[3] - second[1])
+        - inter
+    )
     return float(inter / union) if union > 0 else 0.0
 
 
@@ -122,7 +137,13 @@ def run_unet_to_sam(cfg: dict) -> dict:
     for index, row in enumerate(rows):
         image, target = _image_and_mask(row)
         cache_image, _, meta = load_cache(row)
-        tensor = torch.from_numpy(cache_image.transpose(2, 0, 1)).float().div(255).unsqueeze(0).to(DEVICE)
+        tensor = (
+            torch.from_numpy(cache_image.transpose(2, 0, 1))
+            .float()
+            .div(255)
+            .unsqueeze(0)
+            .to(DEVICE)
+        )
         probability = torch.sigmoid(model(tensor))[0, 0].float().cpu().numpy()
         unet_mask = restore_prediction((probability >= 0.5).astype(np.uint8), meta).astype(bool)
         clipped = np.clip(probability, 1e-6, 1 - 1e-6)

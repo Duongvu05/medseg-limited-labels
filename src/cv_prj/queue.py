@@ -46,7 +46,9 @@ def _status_path(cfg: dict) -> Path:
 
 def _live_run_ids(registry: list[dict]) -> set[str]:
     try:
-        result = subprocess.run(["ps", "-eo", "args="], check=True, capture_output=True, text=True, timeout=10)
+        result = subprocess.run(
+            ["ps", "-eo", "args="], check=True, capture_output=True, text=True, timeout=10
+        )
     except (OSError, subprocess.SubprocessError):
         return set()
     return {
@@ -63,15 +65,25 @@ def _write_pending(cfg: dict, live_run_ids: set[str]) -> None:
             status = json.loads(path.read_text()).get("status")
         except (OSError, ValueError):
             status = None
-        if status == "done" or (status == "running" and (_summary_path(cfg).exists() or cfg["run_id"] in live_run_ids)):
+        if status == "done" or (
+            status == "running" and (_summary_path(cfg).exists() or cfg["run_id"] in live_run_ids)
+        ):
             return
-    atomic_json(path, {"run_id": cfg["run_id"], "queue_index": cfg.get("queue_index"), "status": "pending"})
+    atomic_json(
+        path, {"run_id": cfg["run_id"], "queue_index": cfg.get("queue_index"), "status": "pending"}
+    )
 
 
 def _gpu_free_mb() -> int | None:
     try:
         result = subprocess.run(
-            ["nvidia-smi", "-i", os.environ.get("CUDA_VISIBLE_DEVICES", "0").split(",")[0], "--query-gpu=memory.free", "--format=csv,noheader,nounits"],
+            [
+                "nvidia-smi",
+                "-i",
+                os.environ.get("CUDA_VISIBLE_DEVICES", "0").split(",")[0],
+                "--query-gpu=memory.free",
+                "--format=csv,noheader,nounits",
+            ],
             check=True,
             capture_output=True,
             text=True,
@@ -117,7 +129,9 @@ def _launch(cfg: dict, estimates: dict[str, int]) -> subprocess.Popen:
     return process
 
 
-def _write_queue_summary(total: int, done: int, failed: int, active: dict, pending: list[dict]) -> None:
+def _write_queue_summary(
+    total: int, done: int, failed: int, active: dict, pending: list[dict]
+) -> None:
     atomic_json(
         RUN_ROOT / "queue_summary.json",
         {
@@ -132,14 +146,22 @@ def _write_queue_summary(total: int, done: int, failed: int, active: dict, pendi
     )
 
 
-def run_queue(registry_path: str | Path = REPO_ROOT / "configs/registry.yaml", workers: int = 8, only: list[str] | None = None) -> dict:
+def run_queue(
+    registry_path: str | Path = REPO_ROOT / "configs/registry.yaml",
+    workers: int = 8,
+    only: list[str] | None = None,
+) -> dict:
     registry = load_registry(registry_path)
     if only:
         registry = [cfg for cfg in registry if cfg["experiment_id"] in only]
     live_run_ids = _live_run_ids(registry)
     for cfg in registry:
         _write_pending(cfg, live_run_ids)
-    pending = [cfg for cfg in registry if not _summary_path(cfg).exists() and cfg["run_id"] not in live_run_ids]
+    pending = [
+        cfg
+        for cfg in registry
+        if not _summary_path(cfg).exists() and cfg["run_id"] not in live_run_ids
+    ]
     active: dict[str, tuple[dict, subprocess.Popen | None]] = {
         cfg["run_id"]: (cfg, None) for cfg in registry if cfg["run_id"] in live_run_ids
     }
@@ -151,7 +173,10 @@ def run_queue(registry_path: str | Path = REPO_ROOT / "configs/registry.yaml", w
     last_adopt_check = 0.0
     while pending or active:
         adopted_live: set[str] | None = None
-        if any(process is None for _, process in active.values()) and time.time() - last_adopt_check > 60:
+        if (
+            any(process is None for _, process in active.values())
+            and time.time() - last_adopt_check > 60
+        ):
             adopted_live = _live_run_ids(registry)
             last_adopt_check = time.time()
         for run_id, (cfg, process) in list(active.items()):
@@ -200,7 +225,12 @@ def run_queue(registry_path: str | Path = REPO_ROOT / "configs/registry.yaml", w
         _write_queue_summary(len(registry), done, len(failed), active, pending)
         if active or pending:
             time.sleep(5 if launched else 15)
-    summary = {"total": len(registry), "done": done, "failed": len(failed), "failed_run_ids": failed}
+    summary = {
+        "total": len(registry),
+        "done": done,
+        "failed": len(failed),
+        "failed_run_ids": failed,
+    }
     atomic_json(RUN_ROOT / "queue_summary.json", summary)
     return summary
 
@@ -208,7 +238,9 @@ def run_queue(registry_path: str | Path = REPO_ROOT / "configs/registry.yaml", w
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--registry", default=str(REPO_ROOT / "configs/registry.yaml"))
-    parser.add_argument("--workers", type=int, default=int(os.environ.get("MEDSEG_QUEUE_WORKERS", "8")))
+    parser.add_argument(
+        "--workers", type=int, default=int(os.environ.get("MEDSEG_QUEUE_WORKERS", "8"))
+    )
     parser.add_argument("--only", default="", help="Comma separated experiment IDs to run")
     args = parser.parse_args()
     only = [item for item in args.only.split(",") if item]

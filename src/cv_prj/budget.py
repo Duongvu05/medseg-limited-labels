@@ -72,9 +72,13 @@ def epoch0_audit() -> list[dict]:
     """Apply the validation rule with epoch 0 added to the candidates."""
     rows = []
     for dataset in DATASETS:
-        summary = json.loads((RUNS / f"A1__{dataset}__f0__pnoisy_box__s{SEED}" / "summary.json").read_text())
+        summary = json.loads(
+            (RUNS / f"A1__{dataset}__f0__pnoisy_box__s{SEED}" / "summary.json").read_text()
+        )
         epoch0_val, epoch0_test = float(summary["epoch0_val_dice"]), float(summary["dice_mean"])
-        frozen = json.loads((RUNS / f"S0__{dataset}__f0__pnoisy_box__s{SEED}" / "summary.json").read_text())
+        frozen = json.loads(
+            (RUNS / f"S0__{dataset}__f0__pnoisy_box__s{SEED}" / "summary.json").read_text()
+        )
         for fraction in FRACTIONS:
             directory = _adapted_dir(dataset, fraction)
             history = json.loads((directory / "history.json").read_text())["history"]
@@ -124,7 +128,9 @@ def pipeline_table() -> list[dict]:
     return rows
 
 
-def _selected_dice(unet: np.ndarray, prompted: np.ndarray, order: np.ndarray, share: float) -> float:
+def _selected_dice(
+    unet: np.ndarray, prompted: np.ndarray, order: np.ndarray, share: float
+) -> float:
     count = round(share * len(unet))
     values = unet.copy()
     chosen = order[:count]
@@ -155,10 +161,16 @@ def partial_prompt() -> list[dict]:
                         "dataset": dataset,
                         "label_fraction": fraction,
                         "prompt_share": share,
-                        "entropy_selected": round(_selected_dice(unet, noisy, by_entropy, share), 4),
+                        "entropy_selected": round(
+                            _selected_dice(unet, noisy, by_entropy, share), 4
+                        ),
                         # Random choice is independent of the per-image values, so its expectation is exact.
-                        "random_expected": round((1 - share) * unet.mean() + share * noisy.mean(), 4),
-                        "oracle_selected_diagnostic": round(_selected_dice(unet, noisy, by_truth, share), 4),
+                        "random_expected": round(
+                            (1 - share) * unet.mean() + share * noisy.mean(), 4
+                        ),
+                        "oracle_selected_diagnostic": round(
+                            _selected_dice(unet, noisy, by_truth, share), 4
+                        ),
                         "spearman_entropy_vs_error": round(rho, 4),
                     }
                 )
@@ -178,13 +190,24 @@ def _frontier(points: list[dict]) -> list[dict]:
 def cost_model() -> tuple[list[dict], list[dict]]:
     """Price masks against prompts. Costs are in units of one box prompt."""
     n_train = _n_train()
-    partial = {(row["dataset"], row["label_fraction"], row["prompt_share"]): row for row in partial_prompt()}
+    partial = {
+        (row["dataset"], row["label_fraction"], row["prompt_share"]): row
+        for row in partial_prompt()
+    }
     frontier_rows, break_rows = [], []
     for dataset in DATASETS:
         prompt_only = float(np.mean(_column(_ap(dataset, 100), "noisybox_dice")))
         for ratio in COST_RATIOS:
             for size in DEPLOY_SIZES:
-                points = [{"strategy": "prompt all, no masks", "masks": 0, "share": 1.0, "cost": float(size), "dice": prompt_only}]
+                points = [
+                    {
+                        "strategy": "prompt all, no masks",
+                        "masks": 0,
+                        "share": 1.0,
+                        "cost": float(size),
+                        "dice": prompt_only,
+                    }
+                ]
                 for fraction in FRACTIONS:
                     for share in PROMPT_SHARES:
                         masks = n_train[f"{dataset}_{fraction}"]
@@ -198,15 +221,47 @@ def cost_model() -> tuple[list[dict], list[dict]]:
                             }
                         )
                 for point in _frontier(points):
-                    frontier_rows.append({"dataset": dataset, "cost_ratio": ratio, "deploy_size": size, **{k: (round(v, 4) if isinstance(v, float) else v) for k, v in point.items()}})
+                    frontier_rows.append(
+                        {
+                            "dataset": dataset,
+                            "cost_ratio": ratio,
+                            "deploy_size": size,
+                            **{
+                                k: (round(v, 4) if isinstance(v, float) else v)
+                                for k, v in point.items()
+                            },
+                        }
+                    )
             # Break-even deployment size. Prompting every image is cheaper below it and masks are cheaper above it.
-            reaching = [f for f in FRACTIONS if partial[(dataset, f, 0.0)]["entropy_selected"] >= prompt_only]
+            reaching = [
+                f
+                for f in FRACTIONS
+                if partial[(dataset, f, 0.0)]["entropy_selected"] >= prompt_only
+            ]
             if reaching:
                 masks = n_train[f"{dataset}_{reaching[0]}"]
-                break_rows.append({"dataset": dataset, "cost_ratio": ratio, "prompt_only_dice": round(prompt_only, 4), "smallest_fraction_matching": reaching[0], "masks": masks, "break_even_deploy_size": ratio * masks})
+                break_rows.append(
+                    {
+                        "dataset": dataset,
+                        "cost_ratio": ratio,
+                        "prompt_only_dice": round(prompt_only, 4),
+                        "smallest_fraction_matching": reaching[0],
+                        "masks": masks,
+                        "break_even_deploy_size": ratio * masks,
+                    }
+                )
             else:
                 best = partial[(dataset, 100, 0.0)]["entropy_selected"]
-                break_rows.append({"dataset": dataset, "cost_ratio": ratio, "prompt_only_dice": round(prompt_only, 4), "smallest_fraction_matching": "none", "masks": n_train[f"{dataset}_100"], "break_even_deploy_size": "U-Net at 100% reaches %.4f only" % best})
+                break_rows.append(
+                    {
+                        "dataset": dataset,
+                        "cost_ratio": ratio,
+                        "prompt_only_dice": round(prompt_only, 4),
+                        "smallest_fraction_matching": "none",
+                        "masks": n_train[f"{dataset}_100"],
+                        "break_even_deploy_size": "U-Net at 100% reaches %.4f only" % best,
+                    }
+                )
     _write("cost_model.csv", frontier_rows)
     _write("break_even.csv", break_rows)
     return frontier_rows, break_rows

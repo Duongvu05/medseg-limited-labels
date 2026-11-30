@@ -43,6 +43,7 @@ def _gpu_memory_probe(row: dict) -> dict:
     embedding = predictor.get_image_embedding()
     for parameter in sam.image_encoder.parameters():
         parameter.requires_grad = False
+
     def sam_action() -> None:
         for parameter in sam.prompt_encoder.parameters():
             parameter.requires_grad = True
@@ -53,10 +54,15 @@ def _gpu_memory_probe(row: dict) -> dict:
         loss = torch.nn.functional.binary_cross_entropy_with_logits(low, target)
         loss.backward()
         del low, target, loss
+
     measure("sam_adapted", sam_action)
     del sam, predictor, embedding
     torch.cuda.empty_cache()
-    report = {"device": torch.cuda.get_device_name(device), "peak_allocated_mb": measured, "headroom_mb": 4096}
+    report = {
+        "device": torch.cuda.get_device_name(device),
+        "peak_allocated_mb": measured,
+        "headroom_mb": 4096,
+    }
     atomic_json(RUN_ROOT / "smoke_gpu_memory.json", report)
     return report
 
@@ -86,7 +92,13 @@ def run_smoke() -> dict:
                 x0, y0, x1, y1 = prompt["box"]
                 assert 0 <= x0 <= x1 < mask.shape[1]
                 assert 0 <= y0 <= y1 < mask.shape[0]
-            checks.append({"image_id": row["image_id"], "shape": list(restored.shape), "dice_identity": perfect["dice"]})
+            checks.append(
+                {
+                    "image_id": row["image_id"],
+                    "shape": list(restored.shape),
+                    "dice_identity": perfect["dice"],
+                }
+            )
         report["datasets"][dataset] = {
             "n": len(checks),
             "checks": checks,
@@ -98,4 +110,3 @@ def run_smoke() -> dict:
     path = REPO_ROOT / "docs" / "smoke_test.json"
     atomic_json(path, report)
     return report
-

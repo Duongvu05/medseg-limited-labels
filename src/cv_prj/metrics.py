@@ -15,16 +15,26 @@ def _surface_distance(first: np.ndarray, second: np.ndarray) -> np.ndarray:
     return distance[first]
 
 
-def metric_dict(prediction: np.ndarray, target: np.ndarray, diagonal: float | None = None) -> dict[str, float]:
+def metric_dict(
+    prediction: np.ndarray, target: np.ndarray, diagonal: float | None = None
+) -> dict[str, float]:
     pred = np.asarray(prediction, dtype=bool)
     true = np.asarray(target, dtype=bool)
     intersection = float(np.logical_and(pred, true).sum())
     pred_sum = float(pred.sum())
     true_sum = float(true.sum())
     dice = 1.0 if pred_sum + true_sum == 0 else 2.0 * intersection / (pred_sum + true_sum)
-    iou = 1.0 if pred_sum + true_sum - intersection == 0 else intersection / (pred_sum + true_sum - intersection)
-    sensitivity = 1.0 if true_sum == 0 and pred_sum == 0 else (intersection / true_sum if true_sum else 0.0)
-    precision = 1.0 if pred_sum == 0 and true_sum == 0 else (intersection / pred_sum if pred_sum else 0.0)
+    iou = (
+        1.0
+        if pred_sum + true_sum - intersection == 0
+        else intersection / (pred_sum + true_sum - intersection)
+    )
+    sensitivity = (
+        1.0 if true_sum == 0 and pred_sum == 0 else (intersection / true_sum if true_sum else 0.0)
+    )
+    precision = (
+        1.0 if pred_sum == 0 and true_sum == 0 else (intersection / pred_sum if pred_sum else 0.0)
+    )
     pred_surface = _surface(pred)
     true_surface = _surface(true)
     if pred_surface.any() and true_surface.any():
@@ -62,4 +72,3 @@ def synthetic_metric_tests() -> None:
     assert empty["dice"] == 1.0 and empty["assd_px"] == 0.0
     shifted = metric_dict(np.roll(mask, 2, axis=0), mask)
     assert 0.0 < shifted["dice"] < 1.0 and np.isfinite(shifted["hd95_px"])
-

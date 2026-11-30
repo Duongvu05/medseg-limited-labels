@@ -37,7 +37,7 @@ defaults:
   datasets: [kvasir, isic, chest]
   seeds: [17]
   fractions: [10, 25, 50, 100]
-  run_root: /home/data/medseg_runs
+  run_root: runs
 families:
   - id: A0
     datasets: [all]

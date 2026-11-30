@@ -17,6 +17,7 @@ marker in every figure, so identity never depends on colour alone.
 The UR run for chest and ISIC at 5 percent uses the long run (patience 100) that was
 stopped by hand. The numbers come from results/aggregate/ur/ur_5pct_convergence.csv.
 """
+
 from __future__ import annotations
 
 import csv
@@ -50,19 +51,27 @@ def _style():
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    plt.rcParams.update({
-        "font.family": "serif",
-        "font.serif": ["Times New Roman", "Times", "Nimbus Roman", "STIXGeneral", "DejaVu Serif"],
-        "mathtext.fontset": "stix",
-        "font.size": FONT,
-        "axes.titlesize": FONT,
-        "axes.labelsize": FONT,
-        "xtick.labelsize": FONT - 1,
-        "ytick.labelsize": FONT - 1,
-        "legend.fontsize": FONT,
-        "axes.spines.top": False,
-        "axes.spines.right": False,
-    })
+    plt.rcParams.update(
+        {
+            "font.family": "serif",
+            "font.serif": [
+                "Times New Roman",
+                "Times",
+                "Nimbus Roman",
+                "STIXGeneral",
+                "DejaVu Serif",
+            ],
+            "mathtext.fontset": "stix",
+            "font.size": FONT,
+            "axes.titlesize": FONT,
+            "axes.labelsize": FONT,
+            "xtick.labelsize": FONT - 1,
+            "ytick.labelsize": FONT - 1,
+            "legend.fontsize": FONT,
+            "axes.spines.top": False,
+            "axes.spines.right": False,
+        }
+    )
     return plt
 
 
@@ -81,7 +90,9 @@ def load(path: Path) -> dict[tuple[str, str, int, str], float]:
     values = {}
     with path.open() as handle:
         for row in csv.DictReader(handle):
-            values[(row["dataset"], row["model"], int(row["label_fraction"]), row["prompt"])] = float(row["dice_mean"])
+            values[(row["dataset"], row["model"], int(row["label_fraction"]), row["prompt"])] = (
+                float(row["dice_mean"])
+            )
     return values
 
 
@@ -95,9 +106,15 @@ def unet_values(values: dict) -> dict[tuple[str, str, int], float]:
     out = {}
     for dataset, _ in DATASETS:
         for fraction in FRACTIONS:
-            out[(dataset, "unet_scratch", fraction)] = values[(dataset, "unet_scratch", fraction, "none")]
-            out[(dataset, "unet_pretrained", fraction)] = values[(dataset, "unet_pretrained", fraction, "none")]
-            summary = json.loads((RUNS / f"UR__{dataset}__f{fraction}__pnone__s17" / "summary.json").read_text())
+            out[(dataset, "unet_scratch", fraction)] = values[
+                (dataset, "unet_scratch", fraction, "none")
+            ]
+            out[(dataset, "unet_pretrained", fraction)] = values[
+                (dataset, "unet_pretrained", fraction, "none")
+            ]
+            summary = json.loads(
+                (RUNS / f"UR__{dataset}__f{fraction}__pnone__s17" / "summary.json").read_text()
+            )
             out[(dataset, "unet_random", fraction)] = float(summary["dice_mean"])
     for row in _read(RESULTS / "aggregate/ur/ur_5pct_convergence.csv"):
         out[(row["dataset"], "unet_random", 5)] = float(row["long_run_test_dice"])
@@ -107,11 +124,36 @@ def unet_values(values: dict) -> dict[tuple[str, str, int], float]:
 def main_dice(values: dict, unet: dict, output: Path) -> None:
     plt = _style()
     series = [
-        ("U-Net scratch", METHODS["unet_scratch"][1], False, lambda d: unet[(d, "unet_scratch", 100)]),
-        ("U-Net ResNet-34 random", METHODS["unet_random"][1], False, lambda d: unet[(d, "unet_random", 100)]),
-        ("U-Net ResNet-34 ImageNet", METHODS["unet_pretrained"][1], False, lambda d: unet[(d, "unet_pretrained", 100)]),
-        ("SAM frozen, noisy box", METHODS["sam_frozen"][1], True, lambda d: values[(d, "sam_frozen", 0, "noisy_box")]),
-        ("SAM adapted, noisy box", METHODS["sam_adapted"][1], True, lambda d: values[(d, "sam_adapted", 100, "noisy_box")]),
+        (
+            "U-Net scratch",
+            METHODS["unet_scratch"][1],
+            False,
+            lambda d: unet[(d, "unet_scratch", 100)],
+        ),
+        (
+            "U-Net ResNet-34 random",
+            METHODS["unet_random"][1],
+            False,
+            lambda d: unet[(d, "unet_random", 100)],
+        ),
+        (
+            "U-Net ResNet-34 ImageNet",
+            METHODS["unet_pretrained"][1],
+            False,
+            lambda d: unet[(d, "unet_pretrained", 100)],
+        ),
+        (
+            "SAM frozen, noisy box",
+            METHODS["sam_frozen"][1],
+            True,
+            lambda d: values[(d, "sam_frozen", 0, "noisy_box")],
+        ),
+        (
+            "SAM adapted, noisy box",
+            METHODS["sam_adapted"][1],
+            True,
+            lambda d: values[(d, "sam_adapted", 100, "noisy_box")],
+        ),
     ]
     figure, axis = plt.subplots(figsize=(WIDTH, 2.35))
     x = np.arange(len(DATASETS))
@@ -119,15 +161,43 @@ def main_dice(values: dict, unet: dict, output: Path) -> None:
     for index, (label, color, prompted, getter) in enumerate(series):
         heights = [getter(dataset) for dataset, _ in DATASETS]
         positions = x + (index - 2) * (width + 0.01)
-        axis.bar(positions, heights, width, color=color, hatch="///" if prompted else None, edgecolor="white" if prompted else color, linewidth=0.4, label=label, zorder=2)
+        axis.bar(
+            positions,
+            heights,
+            width,
+            color=color,
+            hatch="///" if prompted else None,
+            edgecolor="white" if prompted else color,
+            linewidth=0.4,
+            label=label,
+            zorder=2,
+        )
         for position, height in zip(positions, heights):
-            axis.text(position, height + 0.004, f"{height:.2f}".lstrip("0"), ha="center", va="bottom", fontsize=FONT - 3, rotation=90)
+            axis.text(
+                position,
+                height + 0.004,
+                f"{height:.2f}".lstrip("0"),
+                ha="center",
+                va="bottom",
+                fontsize=FONT - 3,
+                rotation=90,
+            )
     axis.set_xticks(x, [name for _, name in DATASETS])
     axis.set_ylim(0.6, 1.0)
     axis.set_ylabel("Mean Dice (axis starts at 0.6)")
     _grid(axis)
     handles, labels = axis.get_legend_handles_labels()
-    figure.legend(handles, labels, loc="upper center", ncol=2, frameon=False, bbox_to_anchor=(0.5, 1.0), handlelength=1.2, columnspacing=0.9, fontsize=FONT - 1)
+    figure.legend(
+        handles,
+        labels,
+        loc="upper center",
+        ncol=2,
+        frameon=False,
+        bbox_to_anchor=(0.5, 1.0),
+        handlelength=1.2,
+        columnspacing=0.9,
+        fontsize=FONT - 1,
+    )
     figure.tight_layout(pad=0.1, rect=(0, 0, 1, 0.80))
     _save(figure, output)
     plt.close(figure)
@@ -139,12 +209,53 @@ def efficiency(values: dict, unet: dict, output: Path) -> None:
     xs = list(range(len(FRACTIONS)))
     for dataset, name in DATASETS:
         color, marker = DATASET_STYLE[dataset]
-        top.plot(xs, [unet[(dataset, "unet_pretrained", f)] for f in FRACTIONS], marker=marker, markersize=3, linewidth=1.0, color=color, label=f"{name}, ImageNet", zorder=3)
-        top.plot(xs, [unet[(dataset, "unet_random", f)] for f in FRACTIONS], marker=marker, markersize=3, linewidth=1.0, color=color, linestyle="--", markerfacecolor="white", label=f"{name}, random", zorder=3)
-        bottom.plot(xs, [values[(dataset, "sam_adapted", f, "noisy_box")] for f in FRACTIONS], marker=marker, markersize=3, linewidth=1.0, color=color, label=f"{name}, adapted", zorder=3)
-        bottom.scatter([-1], [values[(dataset, "sam_frozen", 0, "noisy_box")]], marker="s", s=14, color=color, edgecolor="black", linewidth=0.5, label=f"{name}, frozen (0 masks)", zorder=4)
+        top.plot(
+            xs,
+            [unet[(dataset, "unet_pretrained", f)] for f in FRACTIONS],
+            marker=marker,
+            markersize=3,
+            linewidth=1.0,
+            color=color,
+            label=f"{name}, ImageNet",
+            zorder=3,
+        )
+        top.plot(
+            xs,
+            [unet[(dataset, "unet_random", f)] for f in FRACTIONS],
+            marker=marker,
+            markersize=3,
+            linewidth=1.0,
+            color=color,
+            linestyle="--",
+            markerfacecolor="white",
+            label=f"{name}, random",
+            zorder=3,
+        )
+        bottom.plot(
+            xs,
+            [values[(dataset, "sam_adapted", f, "noisy_box")] for f in FRACTIONS],
+            marker=marker,
+            markersize=3,
+            linewidth=1.0,
+            color=color,
+            label=f"{name}, adapted",
+            zorder=3,
+        )
+        bottom.scatter(
+            [-1],
+            [values[(dataset, "sam_frozen", 0, "noisy_box")]],
+            marker="s",
+            s=14,
+            color=color,
+            edgecolor="black",
+            linewidth=0.5,
+            label=f"{name}, frozen (0 masks)",
+            zorder=4,
+        )
     top.set_title("(a) Automatic, image only. Solid ImageNet, dashed random", pad=2, fontsize=FONT)
-    bottom.set_title("(b) Prompt-guided, noisy box. Line adapted, square frozen", pad=2, fontsize=FONT)
+    bottom.set_title(
+        "(b) Prompt-guided, noisy box. Line adapted, square frozen", pad=2, fontsize=FONT
+    )
     bottom.set_xticks([-1] + xs, ["0"] + [str(f) for f in FRACTIONS])
     bottom.set_xlabel("Labeled training images (%)")
     for axis in (top, bottom):
@@ -154,8 +265,28 @@ def efficiency(values: dict, unet: dict, output: Path) -> None:
     bottom.set_ylim(0.7, 1.0)
     from matplotlib.lines import Line2D
 
-    keys = [Line2D([0], [0], color=DATASET_STYLE[d][0], marker=DATASET_STYLE[d][1], markersize=3, linewidth=1.0, label=name) for d, name in DATASETS]
-    figure.legend(handles=keys, loc="upper center", ncol=3, frameon=False, bbox_to_anchor=(0.5, 1.0), handlelength=1.6, columnspacing=1.0, fontsize=FONT - 1)
+    keys = [
+        Line2D(
+            [0],
+            [0],
+            color=DATASET_STYLE[d][0],
+            marker=DATASET_STYLE[d][1],
+            markersize=3,
+            linewidth=1.0,
+            label=name,
+        )
+        for d, name in DATASETS
+    ]
+    figure.legend(
+        handles=keys,
+        loc="upper center",
+        ncol=3,
+        frameon=False,
+        bbox_to_anchor=(0.5, 1.0),
+        handlelength=1.6,
+        columnspacing=1.0,
+        fontsize=FONT - 1,
+    )
     figure.tight_layout(pad=0.2, h_pad=0.8, rect=(0, 0, 1, 0.95))
     _save(figure, output)
     plt.close(figure)
@@ -167,14 +298,47 @@ def pretraining_gap(unet: dict, output: Path) -> None:
     xs = list(range(len(FRACTIONS)))
     for dataset, name in DATASETS:
         color, marker = DATASET_STYLE[dataset]
-        axis.plot(xs, [unet[(dataset, "unet_pretrained", f)] - unet[(dataset, "unet_random", f)] for f in FRACTIONS], marker=marker, markersize=3, linewidth=1.0, color=color, label=f"{name}, ImageNet minus random", zorder=3)
-        axis.plot(xs, [unet[(dataset, "unet_random", f)] - unet[(dataset, "unet_scratch", f)] for f in FRACTIONS], marker=marker, markersize=3, linewidth=0.8, color=color, linestyle=":", markerfacecolor="white", label=f"{name}, random minus custom scratch", zorder=3)
+        axis.plot(
+            xs,
+            [
+                unet[(dataset, "unet_pretrained", f)] - unet[(dataset, "unet_random", f)]
+                for f in FRACTIONS
+            ],
+            marker=marker,
+            markersize=3,
+            linewidth=1.0,
+            color=color,
+            label=f"{name}, ImageNet minus random",
+            zorder=3,
+        )
+        axis.plot(
+            xs,
+            [
+                unet[(dataset, "unet_random", f)] - unet[(dataset, "unet_scratch", f)]
+                for f in FRACTIONS
+            ],
+            marker=marker,
+            markersize=3,
+            linewidth=0.8,
+            color=color,
+            linestyle=":",
+            markerfacecolor="white",
+            label=f"{name}, random minus custom scratch",
+            zorder=3,
+        )
     axis.axhline(0, color="#444444", linewidth=0.6, zorder=1)
     axis.set_xticks(xs, [str(f) for f in FRACTIONS])
     axis.set_xlabel("Labeled training images (%)")
     axis.set_ylabel("Dice difference")
     _grid(axis)
-    axis.legend(frameon=False, ncol=1, loc="upper right", fontsize=FONT - 2.5, handlelength=1.8, labelspacing=0.2)
+    axis.legend(
+        frameon=False,
+        ncol=1,
+        loc="upper right",
+        fontsize=FONT - 2.5,
+        handlelength=1.8,
+        labelspacing=0.2,
+    )
     figure.tight_layout(pad=0.1)
     _save(figure, output)
     plt.close(figure)
@@ -188,12 +352,34 @@ def auto_pipeline(output: Path) -> None:
     for axis, (dataset, name) in zip(axes, DATASETS):
         selected = [r for r in rows if r["dataset"] == dataset]
         series = [
-            ("U-Net alone", [float(r["unet"]) for r in selected], METHODS["unet_pretrained"][1], "-", "D"),
+            (
+                "U-Net alone",
+                [float(r["unet"]) for r in selected],
+                METHODS["unet_pretrained"][1],
+                "-",
+                "D",
+            ),
             ("U-Net box into SAM", [float(r["unet_to_sam_box"]) for r in selected], RED, "-", "o"),
-            ("Reference box into SAM", [float(r["gt_box_sam"]) for r in selected], METHODS["sam_frozen"][1], "--", None),
+            (
+                "Reference box into SAM",
+                [float(r["gt_box_sam"]) for r in selected],
+                METHODS["sam_frozen"][1],
+                "--",
+                None,
+            ),
         ]
         for label, ys, color, style, marker in series:
-            axis.plot(xs, ys, linestyle=style, marker=marker, markersize=3, linewidth=1.0, color=color, label=label, zorder=3)
+            axis.plot(
+                xs,
+                ys,
+                linestyle=style,
+                marker=marker,
+                markersize=3,
+                linewidth=1.0,
+                color=color,
+                label=label,
+                zorder=3,
+            )
         axis.set_title(name, pad=2)
         axis.set_xticks(xs, [str(f) for f in FRACTIONS])
         axis.tick_params(axis="x", labelsize=FONT - 2)
@@ -201,7 +387,17 @@ def auto_pipeline(output: Path) -> None:
     axes[0].set_ylabel("Mean Dice")
     figure.supxlabel("Labeled training images (%)", fontsize=FONT, y=0.02)
     handles, labels = axes[0].get_legend_handles_labels()
-    figure.legend(handles, labels, loc="upper center", ncol=3, frameon=False, bbox_to_anchor=(0.5, 1.0), handlelength=1.6, columnspacing=0.8, fontsize=FONT - 1.5)
+    figure.legend(
+        handles,
+        labels,
+        loc="upper center",
+        ncol=3,
+        frameon=False,
+        bbox_to_anchor=(0.5, 1.0),
+        handlelength=1.6,
+        columnspacing=0.8,
+        fontsize=FONT - 1.5,
+    )
     figure.tight_layout(pad=0.1, w_pad=0.4, rect=(0, 0.04, 1, 0.88))
     _save(figure, output)
     plt.close(figure)
@@ -213,17 +409,47 @@ def partial_prompt(output: Path) -> None:
     figure, axes = plt.subplots(1, 3, figsize=(WIDTH, 2.0))
     for axis, (dataset, name) in zip(axes, DATASETS):
         for fraction, color in ((10, BLUE), (100, RED)):
-            selected = [r for r in rows if r["dataset"] == dataset and int(r["label_fraction"]) == fraction]
+            selected = [
+                r for r in rows if r["dataset"] == dataset and int(r["label_fraction"]) == fraction
+            ]
             share = [float(r["prompt_share"]) * 100 for r in selected]
-            axis.plot(share, [float(r["entropy_selected"]) for r in selected], marker="o", markersize=2.5, linewidth=1.0, color=color, label=f"{fraction}% masks, uncertain first", zorder=3)
-            axis.plot(share, [float(r["random_expected"]) for r in selected], linestyle="--", linewidth=0.9, color=color, alpha=0.7, label=f"{fraction}% masks, random", zorder=2)
+            axis.plot(
+                share,
+                [float(r["entropy_selected"]) for r in selected],
+                marker="o",
+                markersize=2.5,
+                linewidth=1.0,
+                color=color,
+                label=f"{fraction}% masks, uncertain first",
+                zorder=3,
+            )
+            axis.plot(
+                share,
+                [float(r["random_expected"]) for r in selected],
+                linestyle="--",
+                linewidth=0.9,
+                color=color,
+                alpha=0.7,
+                label=f"{fraction}% masks, random",
+                zorder=2,
+            )
         axis.set_title(name, pad=2)
         axis.set_xticks([0, 50, 100])
         _grid(axis)
     axes[0].set_ylabel("Mean Dice")
     figure.supxlabel("Test images given a box prompt (%)", fontsize=FONT, y=0.02)
     handles, labels = axes[0].get_legend_handles_labels()
-    figure.legend(handles, labels, loc="upper center", ncol=2, frameon=False, bbox_to_anchor=(0.5, 1.0), handlelength=1.6, columnspacing=0.8, fontsize=FONT - 1.5)
+    figure.legend(
+        handles,
+        labels,
+        loc="upper center",
+        ncol=2,
+        frameon=False,
+        bbox_to_anchor=(0.5, 1.0),
+        handlelength=1.6,
+        columnspacing=0.8,
+        fontsize=FONT - 1.5,
+    )
     figure.tight_layout(pad=0.1, w_pad=0.4, rect=(0, 0.04, 1, 0.82))
     _save(figure, output)
     plt.close(figure)
@@ -232,24 +458,54 @@ def partial_prompt(output: Path) -> None:
 def workload(values: dict, output: Path, deploy: int = 1000) -> None:
     plt = _style()
     n_train = json.loads((RUNS / "n_train_masks.json").read_text())
-    partial = {(r["dataset"], int(r["label_fraction"]), float(r["prompt_share"])): float(r["entropy_selected"]) for r in _read(RESULTS / "aggregate/budget/partial_prompt.csv")}
+    partial = {
+        (r["dataset"], int(r["label_fraction"]), float(r["prompt_share"])): float(
+            r["entropy_selected"]
+        )
+        for r in _read(RESULTS / "aggregate/budget/partial_prompt.csv")
+    }
     figure, axes = plt.subplots(3, 1, figsize=(WIDTH, 4.0), sharex=True)
     colors = {"masks": "#7a4f9a", "prompts": "#eb6834", "auto": "#2a9d8f"}
-    labels = {"masks": "Training masks", "prompts": "Prompted images", "auto": "Automatic inferences"}
+    labels = {
+        "masks": "Training masks",
+        "prompts": "Prompted images",
+        "auto": "Automatic inferences",
+    }
     for axis, (dataset, name) in zip(axes, DATASETS):
         strategies = [
             ("SAM,\nprompt all", 0, deploy, 0, values[(dataset, "sam_frozen", 0, "noisy_box")]),
             ("U-Net 10%", n_train[f"{dataset}_10"], 0, deploy, partial[(dataset, 10, 0.0)]),
-            ("U-Net 10%\n+25% prompts", n_train[f"{dataset}_10"], deploy // 4, deploy - deploy // 4, partial[(dataset, 10, 0.25)]),
+            (
+                "U-Net 10%\n+25% prompts",
+                n_train[f"{dataset}_10"],
+                deploy // 4,
+                deploy - deploy // 4,
+                partial[(dataset, 10, 0.25)],
+            ),
             ("U-Net 100%", n_train[f"{dataset}_100"], 0, deploy, partial[(dataset, 100, 0.0)]),
         ]
         x = np.arange(len(strategies))
         width = 0.26
         for offset, key in enumerate(("masks", "prompts", "auto")):
             counts = [s[1 + offset] for s in strategies]
-            axis.bar(x + (offset - 1) * (width + 0.02), [max(c, 0.6) for c in counts], width, color=colors[key], label=labels[key], zorder=2)
+            axis.bar(
+                x + (offset - 1) * (width + 0.02),
+                [max(c, 0.6) for c in counts],
+                width,
+                color=colors[key],
+                label=labels[key],
+                zorder=2,
+            )
             for position, count in zip(x + (offset - 1) * (width + 0.02), counts):
-                axis.text(position, max(count, 0.6) * 1.15, str(count), ha="center", va="bottom", fontsize=FONT - 3.5, rotation=90)
+                axis.text(
+                    position,
+                    max(count, 0.6) * 1.15,
+                    str(count),
+                    ha="center",
+                    va="bottom",
+                    fontsize=FONT - 3.5,
+                    rotation=90,
+                )
         axis.set_yscale("log")
         axis.set_ylim(0.6, 40000)
         axis.set_yticks([1, 10, 100, 1000])
@@ -258,11 +514,29 @@ def workload(values: dict, output: Path, deploy: int = 1000) -> None:
         axis.minorticks_off()
         axis.set_title(name, pad=2, fontsize=FONT)
         for position, strategy in zip(x, strategies):
-            axis.text(position, 9000, f"Dice {strategy[4]:.3f}", ha="center", va="bottom", fontsize=FONT - 2, fontweight="bold")
+            axis.text(
+                position,
+                9000,
+                f"Dice {strategy[4]:.3f}",
+                ha="center",
+                va="bottom",
+                fontsize=FONT - 2,
+                fontweight="bold",
+            )
         _grid(axis)
     axes[-1].set_xticks(np.arange(4), [s[0] for s in strategies], fontsize=FONT - 2)
     handles, labs = axes[0].get_legend_handles_labels()
-    figure.legend(handles, labs, loc="upper center", ncol=3, frameon=False, bbox_to_anchor=(0.5, 1.0), handlelength=1.0, columnspacing=0.8, fontsize=FONT - 1.5)
+    figure.legend(
+        handles,
+        labs,
+        loc="upper center",
+        ncol=3,
+        frameon=False,
+        bbox_to_anchor=(0.5, 1.0),
+        handlelength=1.0,
+        columnspacing=0.8,
+        fontsize=FONT - 1.5,
+    )
     figure.tight_layout(pad=0.2, h_pad=0.6, rect=(0, 0, 1, 0.95))
     _save(figure, output)
     plt.close(figure)
@@ -277,9 +551,23 @@ def cross_site(output: Path) -> None:
     width = 0.34
     for index, color in enumerate((GREY, METHODS["unet_pretrained"][1])):
         heights = [group[1][index] for group in groups]
-        bars = axis.bar(x + (index - 0.5) * (width + 0.02), heights, width, color=color, label=names[index], zorder=2)
+        bars = axis.bar(
+            x + (index - 0.5) * (width + 0.02),
+            heights,
+            width,
+            color=color,
+            label=names[index],
+            zorder=2,
+        )
         for bar, height in zip(bars, heights):
-            axis.text(bar.get_x() + bar.get_width() / 2, height + 0.001, f"{height:.3f}", ha="center", va="bottom", fontsize=FONT - 1.5)
+            axis.text(
+                bar.get_x() + bar.get_width() / 2,
+                height + 0.001,
+                f"{height:.3f}",
+                ha="center",
+                va="bottom",
+                fontsize=FONT - 1.5,
+            )
     axis.set_xticks(x, [group[0] for group in groups])
     axis.set_ylim(0.92, 1.0)
     axis.set_ylabel("Mean Dice (axis starts at 0.92)")
@@ -303,14 +591,29 @@ def prompt_comparison(values: dict, output: Path) -> None:
         for index, (model, fraction) in enumerate(series):
             label, color, _ = METHODS[model]
             heights = [values[(dataset, model, fraction, prompt)] for prompt, _ in prompts]
-            axis.bar(x + (index - 0.5) * (width + 0.03), heights, width, color=color, label=label, zorder=2)
+            axis.bar(
+                x + (index - 0.5) * (width + 0.03),
+                heights,
+                width,
+                color=color,
+                label=label,
+                zorder=2,
+            )
         axis.set_title(name, pad=2)
         axis.set_xticks(x, [text for _, text in prompts])
         axis.set_ylim(0, 1.0)
         _grid(axis)
     axes[0].set_ylabel("Mean Dice")
     handles, labels = axes[0].get_legend_handles_labels()
-    figure.legend(handles, labels, loc="upper center", ncol=2, frameon=False, bbox_to_anchor=(0.5, 1.0), handlelength=1.2)
+    figure.legend(
+        handles,
+        labels,
+        loc="upper center",
+        ncol=2,
+        frameon=False,
+        bbox_to_anchor=(0.5, 1.0),
+        handlelength=1.2,
+    )
     figure.tight_layout(pad=0.1, w_pad=0.3, rect=(0, 0, 1, 0.88))
     _save(figure, output)
     plt.close(figure)
@@ -325,7 +628,16 @@ def prompt_noise(values: dict, output: Path) -> None:
     for dataset, name in DATASETS:
         color, marker = styles[dataset]
         ys = [values[(dataset, "sam_noise", 0, f"jitter_{j}")] for j in jitters]
-        axis.plot(jitters, ys, marker=marker, markersize=3.5, linewidth=1.0, color=color, label=name, zorder=3)
+        axis.plot(
+            jitters,
+            ys,
+            marker=marker,
+            markersize=3.5,
+            linewidth=1.0,
+            color=color,
+            label=name,
+            zorder=3,
+        )
     axis.set_xticks(jitters)
     axis.set_xlabel("Box jitter per side (%)")
     axis.set_ylabel("Mean Dice")
@@ -338,17 +650,31 @@ def prompt_noise(values: dict, output: Path) -> None:
 
 def appendix_tables(output: Path) -> None:
     """Write the two appendix tables (full-label IoU and HD95, Dice at every fraction)."""
-    rows = {(r["dataset"], r["model"], int(r["label_fraction"]), r["prompt"]): r for r in _read(RESULTS / "aggregate/main_table.csv")}
-    names = [("kvasir", "Kvasir-SEG"), ("isic", "ISIC 2018"), ("chest", "Chest X-ray (Montgomery + Shenzhen)")]
+    rows = {
+        (r["dataset"], r["model"], int(r["label_fraction"]), r["prompt"]): r
+        for r in _read(RESULTS / "aggregate/main_table.csv")
+    }
+    names = [
+        ("kvasir", "Kvasir-SEG"),
+        ("isic", "ISIC 2018"),
+        ("chest", "Chest X-ray (Montgomery + Shenzhen)"),
+    ]
 
     def random_init(dataset: str, fraction: int) -> dict:
-        return json.loads((RUNS / f"UR__{dataset}__f{fraction}__pnone__s17" / "summary.json").read_text())
+        return json.loads(
+            (RUNS / f"UR__{dataset}__f{fraction}__pnone__s17" / "summary.json").read_text()
+        )
 
-    out = ["\\begin{table}[t]\n\\centering\n\\caption{Full-label comparison with IoU and HD95. The U-Net models see only the image. Both SAM models receive a noisy box derived from the reference mask, so the SAM rows are target-derived prompt-guided results. Empty predictions receive a normalized HD95 of 1.0. The UR row at 100\\% labels uses the standard recipe.}\n\\label{tab:appendix_main}\n\\setlength{\\tabcolsep}{6pt}\n\\begin{tabular}{lccc}\n\\toprule"]
+    out = [
+        "\\begin{table}[t]\n\\centering\n\\caption{Full-label comparison with IoU and HD95. The U-Net models see only the image. Both SAM models receive a noisy box derived from the reference mask, so the SAM rows are target-derived prompt-guided results. Empty predictions receive a normalized HD95 of 1.0. The UR row at 100\\% labels uses the standard recipe.}\n\\label{tab:appendix_main}\n\\setlength{\\tabcolsep}{6pt}\n\\begin{tabular}{lccc}\n\\toprule"
+    ]
     for index, (dataset, name) in enumerate(names):
         if index:
             out.append("\\midrule")
-        out.append("\\multicolumn{4}{c}{\\textbf{%s}}\\\\\n\\midrule\nMethod & Dice$\\uparrow$ & IoU$\\uparrow$ & HD95$\\downarrow$\\\\\n\\midrule" % name)
+        out.append(
+            "\\multicolumn{4}{c}{\\textbf{%s}}\\\\\n\\midrule\nMethod & Dice$\\uparrow$ & IoU$\\uparrow$ & HD95$\\downarrow$\\\\\n\\midrule"
+            % name
+        )
         lines = [
             ("U-Net scratch", rows[(dataset, "unet_scratch", 100, "none")]),
             ("U-Net ResNet-34 random", None),
@@ -359,13 +685,26 @@ def appendix_tables(output: Path) -> None:
         for label, row in lines:
             if row is None:
                 summary = random_init(dataset, 100)
-                dice, iou, hd95 = summary["dice_mean"], summary["iou_mean"], summary["hd95_norm_mean"]
+                dice, iou, hd95 = (
+                    summary["dice_mean"],
+                    summary["iou_mean"],
+                    summary["hd95_norm_mean"],
+                )
             else:
-                dice, iou, hd95 = float(row["dice_mean"]), float(row["iou_mean"]), float(row["hd95_norm_mean"])
+                dice, iou, hd95 = (
+                    float(row["dice_mean"]),
+                    float(row["iou_mean"]),
+                    float(row["hd95_norm_mean"]),
+                )
             out.append("%s & %.3f & %.3f & %.3f\\\\" % (label, dice, iou, hd95))
     out.append("\\bottomrule\n\\end{tabular}\n\\end{table}\n")
-    long_runs = {r["dataset"]: float(r["long_run_test_dice"]) for r in _read(RESULTS / "aggregate/ur/ur_5pct_convergence.csv")}
-    out.append("\\begin{table}[t]\n\\centering\n\\caption{Mean test Dice at every label fraction. SAM adapted uses a noisy box derived from the reference mask. The UR value at 5\\% labels is the longer run described in the setup, stopped by hand on chest and ISIC.}\n\\label{tab:appendix_budget}\n\\setlength{\\tabcolsep}{4pt}\n\\begin{tabular}{llcccc}\n\\toprule\nDataset & Labels & US & UR & UP & SAM adapted\\\\\n\\midrule")
+    long_runs = {
+        r["dataset"]: float(r["long_run_test_dice"])
+        for r in _read(RESULTS / "aggregate/ur/ur_5pct_convergence.csv")
+    }
+    out.append(
+        "\\begin{table}[t]\n\\centering\n\\caption{Mean test Dice at every label fraction. SAM adapted uses a noisy box derived from the reference mask. The UR value at 5\\% labels is the longer run described in the setup, stopped by hand on chest and ISIC.}\n\\label{tab:appendix_budget}\n\\setlength{\\tabcolsep}{4pt}\n\\begin{tabular}{llcccc}\n\\toprule\nDataset & Labels & US & UR & UP & SAM adapted\\\\\n\\midrule"
+    )
     for index, (dataset, _) in enumerate(names):
         if index:
             out.append("\\midrule")
@@ -374,8 +713,13 @@ def appendix_tables(output: Path) -> None:
             scratch = float(rows[(dataset, "unet_scratch", fraction, "none")]["dice_mean"])
             pretrained = float(rows[(dataset, "unet_pretrained", fraction, "none")]["dice_mean"])
             adapted = float(rows[(dataset, "sam_adapted", fraction, "noisy_box")]["dice_mean"])
-            random = long_runs[dataset] if fraction == 5 else random_init(dataset, fraction)["dice_mean"]
-            out.append("%s & %d\\%% & %.3f & %.3f & %.3f & %.3f\\\\" % (short if fraction == 5 else "", fraction, scratch, random, pretrained, adapted))
+            random = (
+                long_runs[dataset] if fraction == 5 else random_init(dataset, fraction)["dice_mean"]
+            )
+            out.append(
+                "%s & %d\\%% & %.3f & %.3f & %.3f & %.3f\\\\"
+                % (short if fraction == 5 else "", fraction, scratch, random, pretrained, adapted)
+            )
     out.append("\\bottomrule\n\\end{tabular}\n\\end{table}\n")
     output.write_text("\n".join(out))
 

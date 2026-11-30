@@ -13,6 +13,7 @@ GT contour is cyan, prediction contour is red. SAM boxes are yellow dashed. Posi
 points are green and negative points are magenta. Prompts are recomputed with the
 same rule as evaluation, prompt_from_mask(target, kind, 17 + test_index, 0.10).
 """
+
 from __future__ import annotations
 
 import argparse
@@ -96,7 +97,19 @@ def draw(kind: str, selections: list[dict], output: Path, single_column: bool = 
 
     # Draw at the printed size of an IEEE two-column figure* (7.16 in) so text is not
     # shrunk when placed with width=\textwidth. Serif fonts match the paper body.
-    plt.rcParams.update({"font.family": "serif", "font.serif": ["Times New Roman", "Times", "Nimbus Roman", "STIXGeneral", "DejaVu Serif"], "mathtext.fontset": "stix"})
+    plt.rcParams.update(
+        {
+            "font.family": "serif",
+            "font.serif": [
+                "Times New Roman",
+                "Times",
+                "Nimbus Roman",
+                "STIXGeneral",
+                "DejaVu Serif",
+            ],
+            "mathtext.fontset": "stix",
+        }
+    )
     columns = ["Ground truth"] + [label for _, label, _ in TRACKS]
     # A single-column IEEE figure is 3.5 in wide. Titles wrap to two lines there.
     size = (3.5, 2.55) if single_column else (5.4, 3.0)
@@ -107,12 +120,17 @@ def draw(kind: str, selections: list[dict], output: Path, single_column: bool = 
     for row_index, ((dataset, name), selection) in enumerate(zip(DATASETS, selections)):
         image_id = selection[kind]["image_id"]
         test_rows = load_manifest(dataset, "test")
-        test_index = next(index for index, row in enumerate(test_rows) if row["image_id"] == image_id)
+        test_index = next(
+            index for index, row in enumerate(test_rows) if row["image_id"] == image_id
+        )
         manifest_row = test_rows[test_index]
         image = np.asarray(Image.open(manifest_row["image_path"]).convert("RGB"))
         scale = min(1.0, MAX_SIDE / max(image.shape[:2]))
         small = _resize(image, scale, nearest=False)
-        dice_tables = {pattern.format(d=dataset): _test_dice(pattern.format(d=dataset)) for pattern, _, _ in TRACKS}
+        dice_tables = {
+            pattern.format(d=dataset): _test_dice(pattern.format(d=dataset))
+            for pattern, _, _ in TRACKS
+        }
         for column_index, column in enumerate(columns):
             axis = axes[row_index, column_index]
             axis.imshow(small)
@@ -120,24 +138,50 @@ def draw(kind: str, selections: list[dict], output: Path, single_column: bool = 
             axis.set_yticks([])
             if column_index == 0:
                 _, target = _prediction(TRACKS[0][0].format(d=dataset), image_id)
-                axis.contour(_resize(target, scale, True), levels=[0.5], colors="cyan", linewidths=0.6)
+                axis.contour(
+                    _resize(target, scale, True), levels=[0.5], colors="cyan", linewidths=0.6
+                )
                 axis.set_ylabel(name, fontsize=title_size)
             else:
                 pattern, label, prompt_kind = TRACKS[column_index - 1]
                 run_id = pattern.format(d=dataset)
                 prediction, target = _prediction(run_id, image_id)
-                axis.contour(_resize(target, scale, True), levels=[0.5], colors="cyan", linewidths=0.6)
+                axis.contour(
+                    _resize(target, scale, True), levels=[0.5], colors="cyan", linewidths=0.6
+                )
                 if prediction.any():
-                    axis.contour(_resize(prediction, scale, True), levels=[0.5], colors="red", linewidths=0.6)
+                    axis.contour(
+                        _resize(prediction, scale, True), levels=[0.5], colors="red", linewidths=0.6
+                    )
                 if prompt_kind is not None:
                     prompt = prompt_from_mask(target, prompt_kind, SEED + test_index, 0.10)
                     if "box" in prompt:
                         x0, y0, x1, y1 = (float(v) * scale for v in prompt["box"])
-                        axis.add_patch(Rectangle((x0, y0), x1 - x0, y1 - y0, fill=False, edgecolor="yellow", linestyle="--", linewidth=0.6))
+                        axis.add_patch(
+                            Rectangle(
+                                (x0, y0),
+                                x1 - x0,
+                                y1 - y0,
+                                fill=False,
+                                edgecolor="yellow",
+                                linestyle="--",
+                                linewidth=0.6,
+                            )
+                        )
                     else:
                         for (x, y), positive in zip(prompt["points"], prompt["labels"]):
-                            axis.plot(x * scale, y * scale, marker="o", markersize=2.5, markeredgecolor="black", markeredgewidth=0.3, color="lime" if positive else "magenta")
-                axis.set_xlabel(f"Dice {dice_tables[run_id][image_id]:.3f}", fontsize=dice_size, labelpad=1)
+                            axis.plot(
+                                x * scale,
+                                y * scale,
+                                marker="o",
+                                markersize=2.5,
+                                markeredgecolor="black",
+                                markeredgewidth=0.3,
+                                color="lime" if positive else "magenta",
+                            )
+                axis.set_xlabel(
+                    f"Dice {dice_tables[run_id][image_id]:.3f}", fontsize=dice_size, labelpad=1
+                )
             # Keep every panel on the image extent so prompts near the border do not widen the axes.
             axis.set_xlim(-0.5, small.shape[1] - 0.5)
             axis.set_ylim(small.shape[0] - 0.5, -0.5)
@@ -156,7 +200,9 @@ def compact_table() -> list[dict]:
         for pattern, label, prompt in TRACKS:
             run_id = pattern.format(d=dataset)
             with (RUN_ROOT / "results" / run_id / "metrics_per_image.csv").open() as handle:
-                values = [row for row in csv.DictReader(handle) if row.get("split", "test") == "test"]
+                values = [
+                    row for row in csv.DictReader(handle) if row.get("split", "test") == "test"
+                ]
             hd95 = []
             empty = 0
             for row in values:
@@ -165,17 +211,19 @@ def compact_table() -> list[dict]:
                     empty += 1
                     value = EMPTY_HD95
                 hd95.append(value)
-            rows.append({
-                "dataset": dataset,
-                "method": label,
-                "prompt": prompt or "none",
-                "run_id": run_id,
-                "n_test": len(values),
-                "n_empty": empty,
-                "dice": float(np.mean([float(row["dice"]) for row in values])),
-                "iou": float(np.mean([float(row["iou"]) for row in values])),
-                "hd95_norm": float(np.mean(hd95)),
-            })
+            rows.append(
+                {
+                    "dataset": dataset,
+                    "method": label,
+                    "prompt": prompt or "none",
+                    "run_id": run_id,
+                    "n_test": len(values),
+                    "n_empty": empty,
+                    "dice": float(np.mean([float(row["dice"]) for row in values])),
+                    "iou": float(np.mean([float(row["iou"]) for row in values])),
+                    "hd95_norm": float(np.mean(hd95)),
+                }
+            )
     return rows
 
 

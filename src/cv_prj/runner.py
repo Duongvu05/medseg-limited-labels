@@ -41,8 +41,12 @@ class CacheDataset(Dataset):
                 mask_tensor = mask_tensor.flip(-1)
             angle = float(torch.rand((), generator=generator) * 20.0 - 10.0)
             scale = float(torch.rand((), generator=generator) * 0.2 + 0.9)
-            image = TF.affine(image, angle, [0, 0], scale, 0, interpolation=InterpolationMode.BILINEAR)
-            mask_tensor = TF.affine(mask_tensor, angle, [0, 0], scale, 0, interpolation=InterpolationMode.NEAREST)
+            image = TF.affine(
+                image, angle, [0, 0], scale, 0, interpolation=InterpolationMode.BILINEAR
+            )
+            mask_tensor = TF.affine(
+                mask_tensor, angle, [0, 0], scale, 0, interpolation=InterpolationMode.NEAREST
+            )
             if self.rows[index]["dataset"] != "chest":
                 brightness = float(torch.rand((), generator=generator) * 0.2 + 0.9)
                 contrast = float(torch.rand((), generator=generator) * 0.2 + 0.9)
@@ -55,7 +59,9 @@ def _loss(logits: torch.Tensor, target: torch.Tensor) -> torch.Tensor:
     bce = F.binary_cross_entropy_with_logits(logits, target)
     probabilities = torch.sigmoid(logits)
     intersection = (probabilities * target).flatten(1).sum(1)
-    dice = (2 * intersection + 1.0) / (probabilities.flatten(1).sum(1) + target.flatten(1).sum(1) + 1.0)
+    dice = (2 * intersection + 1.0) / (
+        probabilities.flatten(1).sum(1) + target.flatten(1).sum(1) + 1.0
+    )
     return bce + (1.0 - dice.mean())
 
 
@@ -72,13 +78,28 @@ def _status_path(cfg: dict) -> Path:
 
 
 def _write_status(cfg: dict, status: str, **extra) -> None:
-    payload = {"run_id": cfg["run_id"], "queue_index": cfg.get("queue_index"), "status": status, "updated_at": time.time(), **extra}
+    payload = {
+        "run_id": cfg["run_id"],
+        "queue_index": cfg.get("queue_index"),
+        "status": status,
+        "updated_at": time.time(),
+        **extra,
+    }
     atomic_json(_status_path(cfg), payload)
 
 
 def _restore_target(mask: np.ndarray, meta: dict) -> np.ndarray:
-    crop = mask[meta["top"] : meta["top"] + meta["height"], meta["left"] : meta["left"] + meta["width"]]
-    return np.asarray(Image.fromarray((crop > 0).astype(np.uint8) * 255).resize((meta["orig_w"], meta["orig_h"]), Image.Resampling.NEAREST)) > 0
+    crop = mask[
+        meta["top"] : meta["top"] + meta["height"], meta["left"] : meta["left"] + meta["width"]
+    ]
+    return (
+        np.asarray(
+            Image.fromarray((crop > 0).astype(np.uint8) * 255).resize(
+                (meta["orig_w"], meta["orig_h"]), Image.Resampling.NEAREST
+            )
+        )
+        > 0
+    )
 
 
 def _save_metrics(cfg: dict, rows: list[dict], started: float) -> dict:
@@ -93,9 +114,17 @@ def _save_metrics(cfg: dict, rows: list[dict], started: float) -> dict:
         except (TypeError, ValueError):
             continue
         if values and key not in {"dataset", "image_id", "site", "source_site", "target_site"}:
-            numeric[f"{key}_mean"] = float(np.nanmean(np.where(np.isfinite(values), values, np.nan)))
+            numeric[f"{key}_mean"] = float(
+                np.nanmean(np.where(np.isfinite(values), values, np.nan))
+            )
             numeric[f"{key}_std"] = float(np.nanstd(np.where(np.isfinite(values), values, np.nan)))
-    summary = {**cfg, **numeric, "n_images": len(rows), "wall_seconds": time.time() - started, "device": str(DEVICE)}
+    summary = {
+        **cfg,
+        **numeric,
+        "n_images": len(rows),
+        "wall_seconds": time.time() - started,
+        "device": str(DEVICE),
+    }
     atomic_json(output / "summary.json", summary)
     return summary
 
@@ -113,12 +142,30 @@ def _eval_unet(model, rows: list[dict], cfg: dict, split: str = "test") -> list[
         prediction = (torch.sigmoid(model(tensor))[0, 0].cpu().numpy() >= 0.5).astype(np.uint8)
         restored = restore_prediction(prediction, meta)
         target = _restore_target(mask, meta)
-        values.append({"dataset": row["dataset"], "image_id": row["image_id"], "site": row["site"], "split": split, **metric_dict(restored, target)})
-        np.savez_compressed(prediction_dir / f"{safe_name(row['image_id'])}.npz", prediction=restored.astype(np.uint8), target=target.astype(np.uint8))
+        values.append(
+            {
+                "dataset": row["dataset"],
+                "image_id": row["image_id"],
+                "site": row["site"],
+                "split": split,
+                **metric_dict(restored, target),
+            }
+        )
+        np.savez_compressed(
+            prediction_dir / f"{safe_name(row['image_id'])}.npz",
+            prediction=restored.astype(np.uint8),
+            target=target.astype(np.uint8),
+        )
     return values
 
 
-def train_unet(cfg: dict, train_rows: list[dict] | None = None, val_rows: list[dict] | None = None, test_rows: list[dict] | None = None, model_kind: str | None = None) -> dict:
+def train_unet(
+    cfg: dict,
+    train_rows: list[dict] | None = None,
+    val_rows: list[dict] | None = None,
+    test_rows: list[dict] | None = None,
+    model_kind: str | None = None,
+) -> dict:
     started = time.time()
     seed_everything(int(cfg["seed"]))
     dataset = cfg["dataset"]
@@ -131,8 +178,16 @@ def train_unet(cfg: dict, train_rows: list[dict] | None = None, val_rows: list[d
     batch_size = int(os.environ.get("MEDSEG_BATCH_SIZE", "16"))
     epochs = int(os.environ.get("MEDSEG_MAX_EPOCHS", "100"))
     patience = int(os.environ.get("MEDSEG_PATIENCE", "15"))
-    loader = DataLoader(CacheDataset(train_rows, True, int(cfg["seed"])), batch_size=batch_size, shuffle=True, num_workers=int(os.environ.get("MEDSEG_NUM_WORKERS", "8")), pin_memory=DEVICE.type == "cuda")
-    optimizer = torch.optim.AdamW(model.parameters(), lr=1e-3 if kind == "unet_scratch" else 3e-4, weight_decay=1e-4)
+    loader = DataLoader(
+        CacheDataset(train_rows, True, int(cfg["seed"])),
+        batch_size=batch_size,
+        shuffle=True,
+        num_workers=int(os.environ.get("MEDSEG_NUM_WORKERS", "8")),
+        pin_memory=DEVICE.type == "cuda",
+    )
+    optimizer = torch.optim.AdamW(
+        model.parameters(), lr=1e-3 if kind == "unet_scratch" else 3e-4, weight_decay=1e-4
+    )
     scaler = torch.cuda.amp.GradScaler(enabled=DEVICE.type == "cuda")
     best = -1.0
     stale = 0
@@ -144,7 +199,10 @@ def train_unet(cfg: dict, train_rows: list[dict] | None = None, val_rows: list[d
         model.train()
         losses = []
         for images, masks in loader:
-            images, masks = images.to(DEVICE, non_blocking=True), masks.to(DEVICE, non_blocking=True)
+            images, masks = (
+                images.to(DEVICE, non_blocking=True),
+                masks.to(DEVICE, non_blocking=True),
+            )
             optimizer.zero_grad(set_to_none=True)
             with torch.autocast(device_type=DEVICE.type, enabled=DEVICE.type == "cuda"):
                 loss = _loss(model(images), masks)
@@ -184,7 +242,13 @@ def cache_embeddings(sam, predictor, rows: list[dict], dataset: str) -> dict[str
         if not path.exists():
             image, _ = _image_and_mask(row)
             predictor.set_image(image)
-            torch.save({"embedding": predictor.get_image_embedding().detach().cpu(), "shape": image.shape[:2]}, path)
+            torch.save(
+                {
+                    "embedding": predictor.get_image_embedding().detach().cpu(),
+                    "shape": image.shape[:2],
+                },
+                path,
+            )
         paths[row["image_id"]] = path
     return paths
 
@@ -212,8 +276,22 @@ def run_frozen_sam(cfg: dict, noise: float | None = None) -> dict:
             jitter = float(cfg["prompt"].split("_")[1]) / 100
         prompt = prompt_from_mask(target, prompt_kind, int(cfg["seed"]) + index, jitter)
         prediction = predict_frozen_sam(predictor, image, prompt)
-        metrics.append({"dataset": row["dataset"], "image_id": row["image_id"], "site": row["site"], "split": "test", "prompt": cfg["prompt"], "checkpoint": str(checkpoint), **metric_dict(prediction, target)})
-        np.savez_compressed(output / "predictions" / f"{safe_name(row['image_id'])}.npz", prediction=prediction, target=target)
+        metrics.append(
+            {
+                "dataset": row["dataset"],
+                "image_id": row["image_id"],
+                "site": row["site"],
+                "split": "test",
+                "prompt": cfg["prompt"],
+                "checkpoint": str(checkpoint),
+                **metric_dict(prediction, target),
+            }
+        )
+        np.savez_compressed(
+            output / "predictions" / f"{safe_name(row['image_id'])}.npz",
+            prediction=prediction,
+            target=target,
+        )
     return _save_metrics(cfg, metrics, started)
 
 
@@ -232,7 +310,9 @@ def train_sam_adapter(cfg: dict) -> dict:
     test = _sam_rows(cfg, "test")
     all_rows = train + val + test
     embeddings = cache_embeddings(sam, predictor, all_rows, cfg["dataset"])
-    parameters = [parameter for parameter in sam.prompt_encoder.parameters() if parameter.requires_grad] + [parameter for parameter in sam.mask_decoder.parameters() if parameter.requires_grad]
+    parameters = [
+        parameter for parameter in sam.prompt_encoder.parameters() if parameter.requires_grad
+    ] + [parameter for parameter in sam.mask_decoder.parameters() if parameter.requires_grad]
     optimizer = torch.optim.AdamW(parameters, lr=1e-4, weight_decay=1e-4)
     epochs = int(os.environ.get("MEDSEG_SAM_EPOCHS", "50"))
     patience = int(os.environ.get("MEDSEG_SAM_PATIENCE", "10"))
@@ -248,7 +328,9 @@ def train_sam_adapter(cfg: dict) -> dict:
         losses = []
         for index, row in enumerate(train):
             _, target = _image_and_mask(row)
-            embedding = torch.load(embeddings[row["image_id"]], map_location=DEVICE)["embedding"].to(DEVICE)
+            embedding = torch.load(embeddings[row["image_id"]], map_location=DEVICE)[
+                "embedding"
+            ].to(DEVICE)
             prompt = prompt_from_mask(target, cfg["prompt"], int(cfg["seed"]) + index)
             target_tensor = torch.from_numpy(target.astype(np.float32))[None, None].to(DEVICE)
             optimizer.zero_grad(set_to_none=True)
@@ -264,7 +346,15 @@ def train_sam_adapter(cfg: dict) -> dict:
         history.append({"epoch": epoch, "loss": float(np.mean(losses)), "val_dice": val_dice})
         if val_dice > best + 1e-4:
             best, stale = val_dice, 0
-            torch.save({"prompt_encoder": sam.prompt_encoder.state_dict(), "mask_decoder": sam.mask_decoder.state_dict(), "config": cfg, "epoch": epoch}, checkpoint_path)
+            torch.save(
+                {
+                    "prompt_encoder": sam.prompt_encoder.state_dict(),
+                    "mask_decoder": sam.mask_decoder.state_dict(),
+                    "config": cfg,
+                    "epoch": epoch,
+                },
+                checkpoint_path,
+            )
         else:
             stale += 1
         if stale >= patience:
@@ -281,19 +371,42 @@ def train_sam_adapter(cfg: dict) -> dict:
 
 
 @torch.no_grad()
-def _eval_sam_adapter(sam, rows: list[dict], cfg: dict, embeddings: dict[str, Path], split: str) -> list[dict]:
+def _eval_sam_adapter(
+    sam, rows: list[dict], cfg: dict, embeddings: dict[str, Path], split: str
+) -> list[dict]:
     values = []
     output = _run_dir(cfg)
     (output / "predictions").mkdir(parents=True, exist_ok=True)
     for index, row in enumerate(rows):
         image, target = _image_and_mask(row)
-        embedding = torch.load(embeddings[row["image_id"]], map_location=DEVICE)["embedding"].to(DEVICE)
+        embedding = torch.load(embeddings[row["image_id"]], map_location=DEVICE)["embedding"].to(
+            DEVICE
+        )
         prompt = prompt_from_mask(target, cfg["prompt"], int(cfg["seed"]) + index)
         low = sam_adapter_forward(sam, embedding, prompt, target.shape)
-        prediction = (F.interpolate(low, size=target.shape, mode="bilinear", align_corners=False)[0, 0].sigmoid().cpu().numpy() >= 0.5).astype(np.uint8)
-        values.append({"dataset": row["dataset"], "image_id": row["image_id"], "site": row["site"], "split": split, "prompt": cfg["prompt"], **metric_dict(prediction, target)})
+        prediction = (
+            F.interpolate(low, size=target.shape, mode="bilinear", align_corners=False)[0, 0]
+            .sigmoid()
+            .cpu()
+            .numpy()
+            >= 0.5
+        ).astype(np.uint8)
+        values.append(
+            {
+                "dataset": row["dataset"],
+                "image_id": row["image_id"],
+                "site": row["site"],
+                "split": split,
+                "prompt": cfg["prompt"],
+                **metric_dict(prediction, target),
+            }
+        )
         if split == "test":
-            np.savez_compressed(output / "predictions" / f"{safe_name(row['image_id'])}.npz", prediction=prediction, target=target)
+            np.savez_compressed(
+                output / "predictions" / f"{safe_name(row['image_id'])}.npz",
+                prediction=prediction,
+                target=target,
+            )
     return values
 
 
@@ -354,9 +467,19 @@ def run_cross_site(cfg: dict) -> dict:
                 continue
             train_rows = [row for row in rows if row["site"] == source and row["split"] == "train"]
             test_rows = [row for row in rows if row["site"] == target and row["split"] == "test"]
-            local = {**cfg, "run_id": cfg["run_id"] + f"__{source}_to_{target}", "model": "unet_pretrained", "dataset": "chest"}
+            local = {
+                **cfg,
+                "run_id": cfg["run_id"] + f"__{source}_to_{target}",
+                "model": "unet_pretrained",
+                "dataset": "chest",
+            }
             model = build_unet("unet_pretrained").to(DEVICE)
-            loader = DataLoader(CacheDataset(train_rows, True, int(cfg["seed"])), batch_size=16, shuffle=True, num_workers=int(os.environ.get("MEDSEG_NUM_WORKERS", "8")))
+            loader = DataLoader(
+                CacheDataset(train_rows, True, int(cfg["seed"])),
+                batch_size=16,
+                shuffle=True,
+                num_workers=int(os.environ.get("MEDSEG_NUM_WORKERS", "8")),
+            )
             optimizer = torch.optim.AdamW(model.parameters(), lr=3e-4, weight_decay=1e-4)
             for _ in range(int(os.environ.get("MEDSEG_CROSS_SITE_EPOCHS", "30"))):
                 model.train()
@@ -370,4 +493,3 @@ def run_cross_site(cfg: dict) -> dict:
                 value.update({"source_site": source, "target_site": target})
             all_metrics.extend(values)
     return _save_metrics(cfg, all_metrics, started)
-

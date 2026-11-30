@@ -27,7 +27,14 @@ def _as_image(value) -> Image.Image:
     raise TypeError(f"Cannot decode image value of type {type(value)}")
 
 
-def _save_pair(dataset: str, image_id: str, image: Image.Image, mask: Image.Image, site: str, split_hint: str | None) -> dict:
+def _save_pair(
+    dataset: str,
+    image_id: str,
+    image: Image.Image,
+    mask: Image.Image,
+    site: str,
+    split_hint: str | None,
+) -> dict:
     folder = PREPARED_ROOT / dataset
     image_dir = folder / "images"
     mask_dir = folder / "masks"
@@ -55,7 +62,14 @@ def _save_pair(dataset: str, image_id: str, image: Image.Image, mask: Image.Imag
     }
 
 
-def _row_from_paths(dataset: str, image_id: str, image_path: Path, mask_path: Path, site: str, split_hint: str | None) -> dict:
+def _row_from_paths(
+    dataset: str,
+    image_id: str,
+    image_path: Path,
+    mask_path: Path,
+    site: str,
+    split_hint: str | None,
+) -> dict:
     with Image.open(image_path) as image:
         height, width = image.height, image.width
     with Image.open(mask_path) as mask:
@@ -83,10 +97,15 @@ def extract_kvasir() -> list[dict]:
     for parquet in sorted((DATA_ROOT / "kvasir" / "data").glob("*.parquet")):
         frame = pl.read_parquet(parquet)
         columns = list(frame.columns)
-        image_col = next((c for c in columns if c.lower() in {"image", "img", "images"}), columns[0])
+        image_col = next(
+            (c for c in columns if c.lower() in {"image", "img", "images"}), columns[0]
+        )
         mask_col = next((c for c in columns if "mask" in c.lower()), None)
         if mask_col is None:
-            mask_col = next((c for c in columns if c.lower() in {"annotation", "segmentation", "groundtruth"}), None)
+            mask_col = next(
+                (c for c in columns if c.lower() in {"annotation", "segmentation", "groundtruth"}),
+                None,
+            )
         if mask_col is None:
             mask_col = columns[1]
         split_name = "validation" if "validation" in parquet.name.lower() else "train"
@@ -117,8 +136,15 @@ def _candidate_masks(image: Path) -> list[Path]:
             ]
         )
     for parent in image.parents:
-        for dirname in ("GroundTruth", "Training_GroundTruth", "Validation_GroundTruth", "Test_GroundTruth"):
-            candidates.extend([parent / dirname / f"{stem}.png", parent / dirname / f"{stem}_segmentation.png"])
+        for dirname in (
+            "GroundTruth",
+            "Training_GroundTruth",
+            "Validation_GroundTruth",
+            "Test_GroundTruth",
+        ):
+            candidates.extend(
+                [parent / dirname / f"{stem}.png", parent / dirname / f"{stem}_segmentation.png"]
+            )
     return candidates
 
 
@@ -150,7 +176,10 @@ def extract_cxr() -> list[dict]:
         and path.suffix.lower() == ".png"
         and re.match(r"^(MCUCXR|CHNCXR)_", path.name, flags=re.IGNORECASE)
         and "mask" not in path.stem.lower()
-        and (path.parent.name.lower() in {"cxr_png", "images", "input"} or "cxr_png" in str(path).lower())
+        and (
+            path.parent.name.lower() in {"cxr_png", "images", "input"}
+            or "cxr_png" in str(path).lower()
+        )
     )
     for image in image_paths:
         base = image.stem
@@ -171,8 +200,12 @@ def extract_cxr() -> list[dict]:
         seen.add(base)
         rows.append(_row_from_paths("chest", base, image, mask, site, ""))
     if len(rows) != 704:
-        counts = {site: sum(row["site"] == site for row in rows) for site in ("montgomery", "shenzhen")}
-        raise RuntimeError(f"Chest audit found {len(rows)} pairs instead of 704. Site counts are {counts}")
+        counts = {
+            site: sum(row["site"] == site for row in rows) for site in ("montgomery", "shenzhen")
+        }
+        raise RuntimeError(
+            f"Chest audit found {len(rows)} pairs instead of 704. Site counts are {counts}"
+        )
     if not rows:
         raise RuntimeError(f"No chest image-mask pairs found under {root}")
     return rows
@@ -211,10 +244,24 @@ def _cache_one(row: dict, size: int = 512) -> None:
     top = (size - height) // 2
     image_array = np.zeros((size, size, 3), dtype=np.uint8)
     mask_array = np.zeros((size, size), dtype=np.uint8)
-    image_array[top : top + height, left : left + width] = np.asarray(image.resize((width, height), Image.Resampling.BILINEAR))
-    mask_array[top : top + height, left : left + width] = (np.asarray(mask.resize((width, height), Image.Resampling.NEAREST)) > 0).astype(np.uint8)
+    image_array[top : top + height, left : left + width] = np.asarray(
+        image.resize((width, height), Image.Resampling.BILINEAR)
+    )
+    mask_array[top : top + height, left : left + width] = (
+        np.asarray(mask.resize((width, height), Image.Resampling.NEAREST)) > 0
+    ).astype(np.uint8)
     cache_path.parent.mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(cache_path, image=image_array, mask=mask_array, orig_h=image.height, orig_w=image.width, top=top, left=left, height=height, width=width)
+    np.savez_compressed(
+        cache_path,
+        image=image_array,
+        mask=mask_array,
+        orig_h=image.height,
+        orig_w=image.width,
+        top=top,
+        left=left,
+        height=height,
+        width=width,
+    )
     row["cache_path"] = str(cache_path)
 
 
@@ -230,16 +277,49 @@ def prepare_all() -> dict:
         duplicate_phash.setdefault((row["dataset"], row["phash"]), []).append(row["image_id"])
     for row in all_rows:
         _cache_one(row)
-    fieldnames = ["dataset", "image_id", "group_id", "site", "split", "split_hint", "sha1", "phash", "image_path", "mask_path", "cache_path", "height", "width", "mask_fraction"]
+    fieldnames = [
+        "dataset",
+        "image_id",
+        "group_id",
+        "site",
+        "split",
+        "split_hint",
+        "sha1",
+        "phash",
+        "image_path",
+        "mask_path",
+        "cache_path",
+        "height",
+        "width",
+        "mask_fraction",
+    ]
     write_csv(MANIFEST_DIR / "split_manifest.csv", all_rows, fieldnames)
     duplicate_rows = []
     for key, values in sorted(duplicate_sha1.items()):
         if len(values) > 1:
-            duplicate_rows.append({"hash_type": "sha1", "dataset": key[0], "hash": key[1], "image_ids": "|".join(values)})
+            duplicate_rows.append(
+                {
+                    "hash_type": "sha1",
+                    "dataset": key[0],
+                    "hash": key[1],
+                    "image_ids": "|".join(values),
+                }
+            )
     for key, values in sorted(duplicate_phash.items()):
         if len(values) > 1:
-            duplicate_rows.append({"hash_type": "phash", "dataset": key[0], "hash": key[1], "image_ids": "|".join(values)})
-    write_csv(MANIFEST_DIR / "duplicate_report.csv", duplicate_rows, ["hash_type", "dataset", "hash", "image_ids"])
+            duplicate_rows.append(
+                {
+                    "hash_type": "phash",
+                    "dataset": key[0],
+                    "hash": key[1],
+                    "image_ids": "|".join(values),
+                }
+            )
+    write_csv(
+        MANIFEST_DIR / "duplicate_report.csv",
+        duplicate_rows,
+        ["hash_type", "dataset", "hash", "image_ids"],
+    )
     label_fields = fieldnames + ["label_fraction", "seed"]
     for dataset in ("kvasir", "isic", "chest"):
         train = [row for row in all_rows if row["dataset"] == dataset and row["split"] == "train"]
@@ -250,12 +330,18 @@ def prepare_all() -> dict:
                 selected = {row["image_id"] for row in ordered[:count]}
                 output = []
                 for row in all_rows:
-                    if row["dataset"] == dataset and (row["split"] != "train" or row["image_id"] in selected):
+                    if row["dataset"] == dataset and (
+                        row["split"] != "train" or row["image_id"] in selected
+                    ):
                         copy = dict(row)
                         copy["label_fraction"] = str(fraction)
                         copy["seed"] = str(seed)
                         output.append(copy)
-                write_csv(MANIFEST_DIR / f"labels_{dataset}_{fraction}_seed{seed}.csv", output, label_fields)
+                write_csv(
+                    MANIFEST_DIR / f"labels_{dataset}_{fraction}_seed{seed}.csv",
+                    output,
+                    label_fields,
+                )
     counts = {
         name: {
             "total": sum(row["dataset"] == name for row in all_rows),
@@ -292,7 +378,9 @@ def audit_manifest() -> dict:
     }
     for name, total in expected.items():
         if counts[name]["total"] != total:
-            raise RuntimeError(f"Manifest audit found {counts[name]['total']} {name} rows instead of {total}")
+            raise RuntimeError(
+                f"Manifest audit found {counts[name]['total']} {name} rows instead of {total}"
+            )
     return {"rows": len(rows), "datasets": counts, "status": "passed"}
 
 
@@ -302,9 +390,16 @@ def sha1_file_text(value: str) -> str:
     return hashlib.sha1(value.encode()).hexdigest()
 
 
-def load_manifest(dataset: str | None = None, split: str | None = None, label_fraction: int | None = None, seed: int | None = None) -> list[dict]:
+def load_manifest(
+    dataset: str | None = None,
+    split: str | None = None,
+    label_fraction: int | None = None,
+    seed: int | None = None,
+) -> list[dict]:
     if label_fraction is not None and seed is not None and dataset:
-        rows = __import__("csv").DictReader((MANIFEST_DIR / f"labels_{dataset}_{label_fraction}_seed{seed}.csv").open())
+        rows = __import__("csv").DictReader(
+            (MANIFEST_DIR / f"labels_{dataset}_{label_fraction}_seed{seed}.csv").open()
+        )
         values = list(rows)
     else:
         from .common import read_csv
@@ -324,6 +419,14 @@ def load_cache(row: dict) -> tuple[np.ndarray, np.ndarray, dict]:
 
 
 def restore_prediction(prediction: np.ndarray, meta: dict) -> np.ndarray:
-    crop = prediction[meta["top"] : meta["top"] + meta["height"], meta["left"] : meta["left"] + meta["width"]]
-    return np.asarray(Image.fromarray((crop > 0).astype(np.uint8) * 255).resize((meta["orig_w"], meta["orig_h"]), Image.Resampling.NEAREST)) > 0
-
+    crop = prediction[
+        meta["top"] : meta["top"] + meta["height"], meta["left"] : meta["left"] + meta["width"]
+    ]
+    return (
+        np.asarray(
+            Image.fromarray((crop > 0).astype(np.uint8) * 255).resize(
+                (meta["orig_w"], meta["orig_h"]), Image.Resampling.NEAREST
+            )
+        )
+        > 0
+    )

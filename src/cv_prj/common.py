@@ -80,4 +80,3 @@ def safe_name(value: str) -> str:
 
 def image_id_from_row(row: dict) -> str:
     return safe_name(str(row.get("image_id") or row.get("id") or row.get("stem") or "sample"))
-

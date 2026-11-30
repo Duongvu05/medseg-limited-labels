@@ -141,7 +141,9 @@ def prompt_from_mask(mask: np.ndarray, kind: str, seed: int, jitter: float = 0.1
         negative_y = 0
     return {
         "kind": "point",
-        "points": np.array([[xs[positive], ys[positive]], [negative_x, negative_y]], dtype=np.float32),
+        "points": np.array(
+            [[xs[positive], ys[positive]], [negative_x, negative_y]], dtype=np.float32
+        ),
         "labels": np.array([1, 0], dtype=np.int64),
     }
 
@@ -158,7 +160,9 @@ def predict_frozen_sam(predictor, image: np.ndarray, prompt: dict) -> np.ndarray
     return masks[int(np.argmax(scores))].astype(np.uint8)
 
 
-def sam_adapter_forward(sam, embedding: torch.Tensor, prompt: dict, image_shape: tuple[int, int]) -> torch.Tensor:
+def sam_adapter_forward(
+    sam, embedding: torch.Tensor, prompt: dict, image_shape: tuple[int, int]
+) -> torch.Tensor:
     from segment_anything.utils.transforms import ResizeLongestSide
 
     device = embedding.device
@@ -180,4 +184,3 @@ def sam_adapter_forward(sam, embedding: torch.Tensor, prompt: dict, image_shape:
         multimask_output=False,
     )
     return low
-

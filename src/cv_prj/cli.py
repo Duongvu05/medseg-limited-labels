@@ -39,7 +39,14 @@ def main() -> None:
     elif args.command == "queue":
         from .queue import run_queue
 
-        print(json.dumps(run_queue(args.registry, args.workers, [item for item in args.only.split(",") if item]), indent=2))
+        print(
+            json.dumps(
+                run_queue(
+                    args.registry, args.workers, [item for item in args.only.split(",") if item]
+                ),
+                indent=2,
+            )
+        )
     elif args.command == "run":
         from .registry import load_registry
         from .runner import run_one
@@ -62,4 +69,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-
