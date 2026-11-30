@@ -53,7 +53,7 @@ Hanoi, Vietnam\\
 \maketitle
 
 \begin{abstract}
-Medical image segmentation, which assigns a label to every pixel of a medical image, underpins diagnosis, treatment planning, and disease monitoring. Deep models now perform this task with high accuracy, but they rely on large sets of pixel-level masks drawn by clinical experts, and such annotation is slow and costly. In practice, many clinical groups can label only a small number of images, and it remains unclear which model family makes the best use of such a limited budget. Training from scratch, ImageNet transfer, and foundation models such as the Segment Anything Model (SAM) have rarely been compared under a single protocol. In this work, we therefore study how segmentation quality changes as the annotation budget shrinks. We compare four approaches, namely a U-Net trained from scratch, a U-Net with an ImageNet-pretrained ResNet-34 encoder, a frozen SAM ViT-B guided by prompts, and a SAM whose decoder is adapted to the target data. We examine these approaches on three public datasets that cover polyps in Kvasir-SEG, skin lesions in ISIC 2018, and lung fields in the Montgomery and Shenzhen chest X-ray collections, with nested label fractions from 10 to 100 percent and an additional 5 percent stress test. Extensive experiments show that pretraining matters most when labels are scarce. With only 10 percent of the Kvasir labels, the pretrained U-Net and adapted SAM reach Dice scores of 0.791 and 0.785, whereas the scratch U-Net reaches only 0.444. With full labels, the pretrained U-Net achieves 0.882, 0.883, and 0.961 on Kvasir, ISIC, and chest X-ray, while adapted SAM achieves 0.871, 0.887, and 0.918. Without any training, frozen SAM with box prompts reaches 0.839, 0.883, and 0.844, although these prompts are derived from the ground-truth mask and thus represent an upper bound for interactive use. Point prompts perform much worse, indicating that the best choice depends on both the imaging domain and the prompting strategy.
+How should an annotation budget be split between training masks and inference-time prompts? We study this question across polyp, skin-lesion, and lung segmentation using separate automatic and prompt-guided tracks. The automatic track uses image-only U-Nets. The prompt-guided track uses SAM with a box derived from the reference mask. We compare a ResNet-34 U-Net with random initialization (UR) and ImageNet initialization (UP) under the same training recipe. A custom scratch U-Net (US) is only a secondary baseline. ImageNet initialization gives its largest observed benefit on polyps at low label fractions, while its effect is small on lung regions. This pattern is consistent with a benefit for small or low-contrast targets, but we did not test that explanation. A frozen SAM can perform well with a reference-derived box, but an automatic box from a U-Net does not generally remove the need for mask-based training. Selective prompts help when uncertainty identifies images that the U-Net handles poorly, especially with limited polyp labels. They can reduce performance when SAM is weaker than the U-Net or when uncertainty is poorly aligned with error. These results suggest that masks and prompts provide different information and should not be treated as interchangeable units of annotation effort. The study measures segmentation quality and simulated workload, but it does not measure human annotation time, review effort, training cost, or clinical performance.
 \end{abstract}
 
 \section{Introduction}
@@ -62,26 +62,35 @@ Medical image segmentation delineates anatomical structures or lesions at the pi
 
 Deep learning has since become the dominant paradigm. Fully convolutional networks \cite{long2015fcn} first showed that a network can be trained end to end to predict a dense label map. U-Net \cite{ronneberger2015unet} refined this idea with a symmetric encoder-decoder and skip connections, which combine coarse semantic context with the fine spatial detail needed for accurate boundaries. This design proved so effective that well-configured U-Net variants still match or outperform more complex architectures across many modalities \cite{isensee2021nnunet}. Its strength, however, comes from learning every filter from the target data, which makes it dependent on the number of annotated masks. Two strategies are widely used to reduce this dependence. The first is transfer learning, where the encoder is initialized with ImageNet weights \cite{he2016resnet} and then fine-tuned on the target task. Generic low-level filters such as edge and texture detectors give the network a better starting point, which speeds up convergence and tends to help most when the labeled set is small \cite{tajbakhsh2016finetune}. The decoder, however, is still trained from scratch and must learn the target shapes from the available masks. The second strategy builds on promptable foundation models such as the Segment Anything Model (SAM) \cite{kirillov2023sam}. SAM pairs a large Vision Transformer image encoder with a lightweight prompt encoder and mask decoder, and it was trained on more than one billion masks. Given a box or a point, it can segment an object it has never seen, which turns segmentation into an interactive task and makes it possible to adapt only the small decoder with few labels. MedSAM \cite{ma2024medsam} pushes this idea further by fine-tuning SAM on more than one million medical image-mask pairs.
 
-Despite this progress, these approaches face three challenges when annotation is scarce. \textbf{First}, supervised networks remain data hungry. Every mask requires an expert to trace the structure, inspect its boundary, and resolve ambiguous pixels, and this effort is repeated for every image and every target. \textbf{Second}, both ImageNet transfer and SAM rely on features learned from natural photographs. Their benefit for medical images is not uniform \cite{raghu2019transfusion}, and the zero-shot accuracy of SAM varies widely across modalities and prompt types \cite{mazurowski2023samstudy}. Its performance also depends on prompts that must come from a user at test time, so the quality of those prompts becomes part of the method. \textbf{Third}, these model families are usually evaluated on different datasets, splits, and label budgets, often at a single label budget and without paired statistical tests. As a result, it is difficult to decide which family to choose when only a few masks are available.
+Despite this progress, these approaches face three challenges when annotation is scarce. \textbf{First}, supervised networks remain data hungry. Every mask requires an expert to trace the structure, inspect its boundary, and resolve ambiguous pixels, and this effort is repeated for every image and every target. \textbf{Second}, both ImageNet transfer and SAM rely on features learned from natural photographs. Their benefit for medical images is not uniform \cite{raghu2019transfusion}, and the zero-shot accuracy of SAM varies widely across modalities and prompt types \cite{mazurowski2023samstudy}. Its performance also depends on prompts that must come from a user at test time, so the quality of those prompts becomes part of the method. \textbf{Third}, these model families are usually evaluated on different datasets, splits, and label budgets, often at a single label budget. As a result, it is difficult to decide which family to choose when only a few masks are available.
 
-These challenges raise three research questions. (1) \emph{How quickly does each model family approach its full-data performance as the fraction of labeled images decreases?} (2) \emph{How sensitive is a promptable foundation model to the type and quality of its prompts?} (3) \emph{Do these trends hold across imaging domains and acquisition sites?} This study addresses the questions above by making the following contributions.
+We organize the paper around three questions.
+
 \begin{itemize}
-  \item We provide a matched comparison of a U-Net trained from scratch, a U-Net with an ImageNet-pretrained ResNet-34 encoder, and a SAM ViT-B with an adapted decoder under one protocol. The models are trained with nested label fractions from 10 to 100 percent and a 5 percent stress test, which yields annotation-efficiency curves that answer RQ1.
-  \item We evaluate a frozen SAM with box, point, and noisy-box prompts and with increasing levels of box jitter. Since these prompts are derived from the ground-truth mask, we report this track separately as an interactive upper bound, which answers RQ2.
-  \item We cover polyp segmentation on Kvasir-SEG \cite{jha2020kvasir}, skin lesion segmentation on ISIC 2018 \cite{codella2019isic}, and lung segmentation on the Montgomery and Shenzhen chest X-ray sets \cite{jaeger2014chest}, and we add a cross-site chest evaluation together with qualitative examples, which answers RQ3.
-  \item We retain per-image results for paired permutation tests and bootstrap confidence intervals with Holm correction \cite{holm1979}, so that every reported difference can be checked and reproduced.
+    \item \textbf{RQ1.} What does ImageNet initialization contribute when the architecture, optimizer, learning rate, and training procedure are fixed?
+    \item \textbf{RQ2.} Can a frozen foundation model replace training masks when its box is generated automatically, and how should a fixed budget be split between training masks and inference-time prompts?
+    \item \textbf{RQ3.} How does the dataset domain change the answer to the first two questions?
+\end{itemize}
+
+The contributions are as follows.
+
+\begin{itemize}
+    \item We separate automatic image-only segmentation from prompt-guided segmentation with target-derived prompts.
+    \item We isolate the effect of initialization with matched ResNet-34 U-Nets trained from random and ImageNet weights.
+    \item We analyze when an automatic U-Net-to-SAM pipeline and selective prompting help or fail across three domains.
+    \item We translate the results into an explicit workload view based on training masks, prompted images, and automatic inferences.
 \end{itemize}
 
 \section{Related Work}
 
 \subsection{U-Net in Medical Image Segmentation}
-U-Net \cite{ronneberger2015unet} was designed specifically for biomedical images, where training sets are small and accurate boundaries matter. Its encoder gathers context through successive downsampling, and its decoder gradually restores the resolution while receiving high-resolution encoder features through skip connections. Together with heavy data augmentation, this design allowed the original model to learn from only a few dozen annotated images, and U-Net soon became the default backbone of the field. Subsequent work has mainly refined how encoder and decoder features are combined. UNet++ \cite{zhou2018unetpp} replaces plain skip connections with nested dense pathways to narrow the semantic gap between the two sides, while Attention U-Net \cite{oktay2018attention} adds attention gates that suppress irrelevant background. Other designs target specific settings, such as PraNet \cite{fan2020pranet} for sharper polyp boundaries and TransUNet \cite{chen2021transunet}, which inserts Transformer layers into the encoder to capture long-range context. Yet nnU-Net \cite{isensee2021nnunet} later showed that a plain U-Net with a carefully configured training pipeline remains highly competitive across many public benchmarks, suggesting that the training recipe often matters more than the architecture itself. Since all of these models still learn from pixel-level masks, a common way to reduce the labeling burden is to initialize the encoder with an ImageNet-pretrained backbone such as ResNet \cite{he2016resnet}. Fine-tuning from these weights is generally at least as good as training from scratch and helps most when labels are scarce \cite{tajbakhsh2016finetune}, although Raghu et al. \cite{raghu2019transfusion} found that much of the gain comes from better weight scaling and faster convergence rather than from reusing natural-image features. Because most of these studies report results only on the full training set, we instead keep the architecture fixed and vary only the encoder initialization and the label fraction, which isolates the effect of pretraining on annotation efficiency.
+U-Net \cite{ronneberger2015unet} was designed specifically for biomedical images, where training sets are small and accurate boundaries matter. Its encoder gathers context through successive downsampling, and its decoder gradually restores the resolution while receiving high-resolution encoder features through skip connections. Together with heavy data augmentation, this design allowed the original model to learn from only a few dozen annotated images, and U-Net soon became the default backbone of the field. Subsequent work has mainly refined how encoder and decoder features are combined. UNet++ \cite{zhou2018unetpp} replaces plain skip connections with nested dense pathways to narrow the semantic gap between the two sides, while Attention U-Net \cite{oktay2018attention} adds attention gates that suppress irrelevant background. Other designs target specific settings, such as PraNet \cite{fan2020pranet} for sharper polyp boundaries and TransUNet \cite{chen2021transunet}, which inserts Transformer layers into the encoder to capture long-range context. Yet nnU-Net \cite{isensee2021nnunet} later showed that a plain U-Net with a carefully configured training pipeline remains highly competitive across many public benchmarks, suggesting that the training recipe often matters more than the architecture itself. Since all of these models still learn from pixel-level masks, a common way to reduce the labeling burden is to initialize the encoder with an ImageNet-pretrained backbone such as ResNet \cite{he2016resnet}. Fine-tuning from these weights is generally at least as good as training from scratch and helps most when labels are scarce \cite{tajbakhsh2016finetune}, although Raghu et al. \cite{raghu2019transfusion} found that much of the gain comes from better weight scaling and faster convergence rather than from reusing natural-image features. Earlier studies often mix architectural changes with initialization changes, which makes the contribution of pretraining difficult to isolate. This paper uses a ResNet-34 U-Net trained from random initialization and from ImageNet weights, while retaining the custom scratch U-Net only as a secondary baseline.
 
 \subsection{SAM in Medical Image Segmentation}
-SAM \cite{kirillov2023sam} reframes segmentation as a promptable task. It couples a Vision Transformer \cite{dosovitskiy2021vit} image encoder, pretrained with masked autoencoding, with a prompt encoder for points, boxes, and masks and a lightweight mask decoder. Trained on the SA-1B dataset of 11 million images and more than one billion masks, it transfers remarkably well to unseen natural images, which quickly prompted researchers to test it on medical data. Large benchmark studies \cite{mazurowski2023samstudy,huang2024sammedical} showed that its zero-shot performance varies widely across modalities and targets, with box prompts consistently outperforming point prompts and low-contrast or weakly bounded objects remaining difficult. Efforts to close this domain gap follow two main directions. The first fine-tunes SAM on large medical corpora. MedSAM \cite{ma2024medsam} fine-tunes the image encoder and mask decoder on more than one million image-mask pairs from ten modalities using box prompts, and SAM-Med2D \cite{cheng2023sammed2d} extends this approach to about 4.6 million images and 19.7 million masks with box, point, and mask prompts. The second direction keeps most of SAM frozen and trains only a small number of added parameters, as in Medical SAM Adapter \cite{wu2025msa}, which inserts lightweight adapters into the image encoder, and SAMed \cite{zhang2023samed}, which applies low-rank adaptation to the encoder while fine-tuning the decoder. Although these works show that SAM can be adapted with modest compute, they are usually trained on full datasets and evaluated with prompts derived from the ground truth. As a result, it remains unclear how an adapted SAM scales with the number of available masks and how it compares with a pretrained U-Net under identical splits. Our study addresses this gap by adapting only the prompt encoder and mask decoder of a generic SAM ViT-B under the same nested label fractions as the U-Net baselines, while treating ground-truth prompts as an explicit interactive upper bound.
+SAM \cite{kirillov2023sam} reframes segmentation as a promptable task. It couples a Vision Transformer \cite{dosovitskiy2021vit} image encoder, pretrained with masked autoencoding, with a prompt encoder for points, boxes, and masks and a lightweight mask decoder. Trained on the SA-1B dataset of 11 million images and more than one billion masks, it transfers remarkably well to unseen natural images, which quickly prompted researchers to test it on medical data. Large benchmark studies \cite{mazurowski2023samstudy,huang2024sammedical} showed that its zero-shot performance varies widely across modalities and targets, with box prompts consistently outperforming point prompts and low-contrast or weakly bounded objects remaining difficult. Efforts to close this domain gap follow two main directions. The first fine-tunes SAM on large medical corpora. MedSAM \cite{ma2024medsam} fine-tunes the image encoder and mask decoder on more than one million image-mask pairs from ten modalities using box prompts, and SAM-Med2D \cite{cheng2023sammed2d} extends this approach to about 4.6 million images and 19.7 million masks with box, point, and mask prompts. The second direction keeps most of SAM frozen and trains only a small number of added parameters, as in Medical SAM Adapter \cite{wu2025msa}, which inserts lightweight adapters into the image encoder, and SAMed \cite{zhang2023samed}, which applies low-rank adaptation to the encoder while fine-tuning the decoder. Although these works show that SAM can be adapted with modest compute, they are usually trained on full datasets and evaluated with prompts derived from the ground truth. As a result, it remains unclear how an adapted SAM scales with the number of available masks and how it compares with a pretrained U-Net under identical splits. Our study addresses this gap by adapting only the prompt encoder and mask decoder of a generic SAM ViT-B under the same nested label fractions as the U-Net baselines, while explicitly reporting its ground-truth-derived prompt condition separately from image-only segmentation.
 
 \section{Methods}
-Our pipeline compares image-only supervised segmentation with prompt-guided segmentation under limited annotation budgets. We evaluate scratch U-Net, ImageNet-pretrained U-Net, frozen SAM, and adapted SAM. U-Net predicts a foreground mask from the image alone, whereas SAM also receives a spatial prompt indicating the target location. The trainable models use 5\%, 10\%, 25\%, 50\%, and 100\% of the training labels. These subsets are nested, so each smaller subset is contained in the next larger subset. Validation and test partitions remain fixed across annotation budgets.
+\textbf{Two evaluation tracks.} The automatic track receives only the image at inference time. It contains the custom scratch U-Net (US), the ResNet-34 U-Net with random initialization (UR), and the same ResNet-34 U-Net with ImageNet initialization (UP). The prompt-guided track evaluates SAM with a box or point prompt derived from the reference mask. The UR versus UP comparison isolates encoder initialization because the architecture and recipe are fixed. The US comparison is secondary because it also changes the architecture, optimizer, and learning rate. Comparisons between the two tracks measure different operating conditions and cannot show that one track is more annotation-efficient without a human cost model. The trainable models use 5\%, 10\%, 25\%, 50\%, and 100\% of the training labels. These subsets are nested, so each smaller subset is contained in the next larger subset. Validation and test partitions remain fixed across annotation budgets.
 
 Each model produces a foreground probability $p_i$ for pixel $i$. We convert it into a binary prediction $\hat{y}_i$ using a threshold of 0.5:
 \begin{equation}
@@ -97,12 +106,12 @@ U-Net combines contextual features from an encoder with spatial detail recovered
 
 The scratch U-Net has five resolution levels with 32, 64, 128, 256, and 512 channels. Each block contains two $3\times3$ convolutions, each followed by batch normalization and ReLU. Downsampling uses $2\times2$ max pooling, and upsampling uses $2\times2$ transposed convolutions. A final $1\times1$ convolution produces foreground logits. All parameters are randomly initialized. Fig.~\ref{fig:unet_architecture} shows this architecture.
 
-The pretrained model uses a ResNet-34 encoder initialized with ImageNet weights and a U-Net decoder \cite{he2016resnet}. It therefore begins with visual features learned before training on the segmentation task. Both U-Net models receive only the input image and do not use point or box prompts.
+The ResNet-34 U-Net uses a ResNet-34 encoder and a U-Net decoder \cite{he2016resnet}. UP initializes the encoder with ImageNet weights and therefore begins with visual features learned before training on the segmentation task. UR uses the identical architecture with random initialization. UR and UP share the optimizer, learning rate, schedule, and augmentation, so their difference isolates the initialization. All three U-Net models receive only the input image and do not use point or box prompts.
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{arch/unet_architecture.pdf}
-\caption{U-Net architecture. Feature-map dimensions are $C \times H \times W$. Dashed connections copy and concatenate encoder features with the decoder.}
+\caption{U-Net architecture. The encoder applies two $3\times3$ convolutional layers per block and uses $2\times2$ max pooling to extract features at progressively lower resolutions. The decoder restores spatial resolution with $2\times2$ transposed convolutions, concatenates each upsampled feature map with the encoder features at the matching resolution through a skip connection, and refines the result with another two-convolution block. A final $1\times1$ convolution produces the foreground logits. Feature-map dimensions are shown as $C \times H \times W$. Dashed arrows indicate skip connections.}
 \label{fig:unet_architecture}
 \end{figure*}
 
@@ -111,25 +120,32 @@ SAM combines an image encoder, a prompt encoder, and a mask decoder to predict a
 
 We evaluate frozen and adapted SAM. Frozen SAM keeps the image encoder, prompt encoder, and mask decoder fixed. It is tested with a box, a positive--negative point pair, or a noisy box. When SAM returns multiple candidate masks, we select the one with the highest predicted IoU score. Fig.~\ref{fig:sam_frozen_architecture} shows the frozen SAM configuration.
 
-Adapted SAM freezes the image encoder and trains the prompt encoder and mask decoder. Its primary condition uses noisy-box prompts at the same annotation budgets as U-Net. The S2 condition evaluates the full-label adapted model using a box or a point-pair prompt. Fig.~\ref{fig:sam_adapted_architecture} illustrates the adapted configuration and its trainable components.
+Adapted SAM freezes the image encoder and trains the prompt encoder and mask decoder. Its primary condition uses noisy-box prompts at the same annotation budgets as U-Net. A secondary condition evaluates the full-label adapted model using a box or a point-pair prompt. Fig.~\ref{fig:sam_adapted_architecture} illustrates the adapted configuration and its trainable components.
 
 Prompts are generated from the reference mask. A box prompt is the tight bounding box around the target. A point-pair prompt contains one randomly sampled point inside the target and one outside it. For a noisy box, each horizontal boundary is perturbed by up to 10\% of the box width, and each vertical boundary by up to 10\% of its height. The resulting coordinates are clipped to the image boundaries.
 
-Because prompts are derived from reference masks during both training and evaluation, SAM receives target-location information that is not provided to U-Net. We therefore report these prompt-guided results as simulated interactive upper bounds.
+Because prompts are derived from reference masks during both training and evaluation, SAM receives target-location information that is not provided to U-Net. We therefore report these results as a simulated, target-derived prompt-guided setting rather than as automatic image-only segmentation.
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{arch/sam_frozen_architecture.pdf}
-\caption{Frozen SAM (ViT-B). The image encoder, prompt encoder, and mask decoder remain frozen. The dot product combines mask-specific weights with upsampled image features to produce mask logits. The displayed IoU score is illustrative.}
+\caption{Frozen SAM (ViT-B). The image encoder converts the input image into image embeddings, while the prompt encoder represents the user-provided box or point as prompt tokens. A two-way transformer fuses the prompt and image features. The decoder then upsamples the image features and combines them with mask-token-generated weights using a dot product to produce per-pixel mask logits. All three components remain frozen, and the IoU head estimates the quality of candidate masks. The displayed score is illustrative.}
 \label{fig:sam_frozen_architecture}
 \end{figure*}
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{arch/sam_adapted_architecture.pdf}
-\caption{Adapted SAM (ViT-B). The image encoder remains frozen while the prompt encoder and mask decoder are trainable. This diagram shows the primary noisy-box condition. The displayed IoU score is illustrative.}
+\caption{Adapted SAM (ViT-B). The frozen image encoder produces image embeddings, while the trainable prompt encoder embeds the target-derived noisy box. A trainable two-way transformer fuses prompt and image features. The mask decoder upsamples image features and combines them with mask-token weights via a dot product to produce mask logits. The adapted model predicts with a single mask token and does not select among candidate masks as frozen SAM does. Only the prompt encoder and decoder are optimized. The displayed IoU is illustrative.}
 \label{fig:sam_adapted_architecture}
 \end{figure*}
+
+\subsection{Automatic Pipeline, Selective Prompts, and Workload}
+\textbf{Automatic U-Net to SAM.} For the automatic pipeline, the U-Net produces a binary mask and the smallest box around the retained prediction becomes the SAM box. Components smaller than \(10\%\) of the largest component are removed. If the prediction is empty, the U-Net mask is retained. This pipeline tests whether SAM can improve a mask-trained localizer, not whether SAM can remove the need for mask-based training.
+
+\textbf{Partial prompting.} We prompt only a selected share of test images and retain the U-Net mask for the rest. Selection uses the mean pixel entropy of the U-Net output, so the uncertain images can be chosen without test labels. We compare uncertainty selection with random selection. This comparison tests how prompts should be allocated when only part of the deployment can receive human attention.
+
+\textbf{Workload accounting.} We count training masks once, prompted images at deployment, and automatic inferences for images handled without a prompt. A cost ratio \(r\) denotes the assumed cost of one mask relative to one box prompt. This ratio is an assumption for an illustrative calculation. It is not a measured human workflow cost.
 
 \subsection{Training Loss}
 The trainable models are optimized using the sum of binary cross-entropy (BCE) and soft Dice loss:
@@ -150,167 +166,147 @@ Soft Dice loss measures overlap between the predicted foreground and the referen
 The constant 1 smooths the Dice calculation. The two loss terms have equal weight and are averaged across images in each batch. For adapted SAM, the reference mask is resized to the decoder output resolution using nearest-neighbor interpolation before computing the loss. Frozen SAM is not trained.
 
 \subsection{Metrics}
-We report Dice, intersection over union, and the 95th percentile Hausdorff distance. HD95 is reported in pixels and after normalization by the image diagonal in the per-image metrics. We also retain average symmetric surface distance, sensitivity, precision, empty prediction rate, and per-image prediction arrays. Means and standard deviations are computed over test images within each completed run. Because the study has one seed, the standard deviation in the main table describes image variation rather than seed variation.
+We report Dice, intersection over union, and the 95th percentile Hausdorff distance. HD95 is divided by the image diagonal in the tables of this paper, and the per-image files also keep pixel values. We also retain average symmetric surface distance, sensitivity, precision, empty prediction rate, and per-image prediction arrays. Means are computed over the test images of each completed run.
 
 \section{Experimental Setup}
 
-\textbf{Datasets.} We evaluate all methods on three public binary segmentation datasets that cover different imaging domains. Kvasir-SEG \cite{jha2020kvasir} contains 1,000 colonoscopy frames with polyp masks, which we obtain from a public Hugging Face mirror. ISIC 2018 Task 1 \cite{codella2019isic} contains 3,694 dermoscopy images with skin lesion masks. The chest X-ray set combines the Montgomery and Shenzhen collections \cite{jaeger2014chest} and contains 704 radiographs with lung field masks, of which 138 come from Montgomery and 566 from Shenzhen. ISIC keeps its official split of 2,594 training, 100 validation, and 1,000 test images. Kvasir and the chest set are split at the image level in a ratio of roughly 70:15:15 using a deterministic hash of each image, and the chest split is drawn separately within each site. This yields 704, 162, and 134 images for Kvasir and 501, 100, and 103 images for the chest set.
+\textbf{Datasets.} We evaluate all methods on three public binary segmentation datasets that cover different imaging domains. Kvasir-SEG \cite{jha2020kvasir} contains 1,000 colonoscopy frames with polyp masks, which we obtain from a public Hugging Face mirror. ISIC 2018 Task 1 \cite{codella2019isic} contains 3,694 dermoscopy images with skin lesion masks. The chest X-ray set combines the Montgomery and Shenzhen collections \cite{jaeger2014chest} and contains 704 radiographs with lung field masks, of which 138 come from Montgomery and 566 from Shenzhen. ISIC keeps its official split of 2,594 training, 100 validation, and 1,000 test images. Kvasir and the chest set are split at the image level in a ratio of roughly 70:15:15 using a deterministic hash of each image, and the chest split is drawn separately within each site. This yields 704, 162, and 134 images for Kvasir and 501, 100, and 103 images for the chest set. The number of training masks at 5, 10, 25, 50, and 100 percent of the labels is 36, 71, 176, 352, and 704 for Kvasir, 130, 260, 649, 1297, and 2594 for ISIC, and 26, 51, 126, 251, and 501 for chest.
 
-\textbf{Metrics.} We report the Dice similarity coefficient, the intersection over union (IoU), and the 95th percentile Hausdorff distance (HD95). HD95 is divided by the image diagonal so that values are comparable across datasets, and an empty prediction receives the worst value of 1.0. All metrics are computed per test image at the original resolution and then averaged. The best and second-best results are highlighted in bold and underlined, respectively. For paired comparisons between methods, we use a two-sided paired permutation test on per-image Dice and a paired bootstrap interval for the mean difference, and we apply Holm correction \cite{holm1979} within each family of comparisons.
+\textbf{Metrics.} We report the Dice similarity coefficient, the intersection over union (IoU), and the 95th percentile Hausdorff distance (HD95). HD95 is divided by the image diagonal so that values are comparable across datasets, and an empty prediction receives the worst value of 1.0. All metrics are computed per test image at the original resolution and then averaged. Dice is the headline metric. IoU and HD95 appear in the appendix.
 
-\textbf{Implementation Details.} All experiments are implemented in PyTorch on a single NVIDIA A100 GPU with 40 GB of memory, and every run uses the same random seed of 17. U-Net ImageNet is built with the segmentation\_models\_pytorch library, and both SAM variants start from the official ViT-B checkpoint \cite{kirillov2023sam}. For the U-Net models, each image is resized to 512 by 512 pixels with its aspect ratio preserved and zero padding added, and each prediction is mapped back to the original size before evaluation. SAM uses its own preprocessing, which resizes the longer side to 1,024 pixels. The U-Net models are trained with AdamW, a learning rate of $10^{-3}$ for U-Net scratch and $3\times10^{-4}$ for U-Net ImageNet, a weight decay of $10^{-4}$, a batch size of 16, and mixed precision. Training lasts at most 100 epochs and stops early when the validation Dice has not improved for 15 epochs. Training images are augmented with random horizontal flipping, rotations of up to 10 degrees, and scaling between 0.9 and 1.1, and the polyp and skin images also receive small brightness and contrast changes. For SAM adapted, the image encoder stays frozen and its embeddings are computed once, while the prompt encoder and mask decoder are trained with AdamW at a learning rate of $10^{-4}$ and a weight decay of $10^{-4}$ for at most 50 epochs with a patience of 10. All trained models minimize the sum of binary cross-entropy and Dice loss, the checkpoint with the best validation Dice is used for testing, and predictions are thresholded at 0.5.
+\textbf{Implementation Details.} All experiments are implemented in PyTorch on NVIDIA GPUs (an A100 with 40 GB of memory and an RTX 4090). U-Net ImageNet is built with the segmentation\_models\_pytorch library, and both SAM variants start from the official ViT-B checkpoint \cite{kirillov2023sam}. For the U-Net models, each image is resized to 512 by 512 pixels with its aspect ratio preserved and zero padding added, and each prediction is mapped back to the original size before evaluation. SAM uses its own preprocessing, which resizes the longer side to 1,024 pixels. The U-Net models are trained with AdamW, a learning rate of $10^{-3}$ for U-Net scratch and $3\times10^{-4}$ for U-Net ImageNet, a weight decay of $10^{-4}$, a batch size of 16, and mixed precision. Training lasts at most 100 epochs and stops early when the validation Dice has not improved for 15 epochs. Training images are augmented with random horizontal flipping, rotations of up to 10 degrees, and scaling between 0.9 and 1.1, and the polyp and skin images also receive small brightness and contrast changes. For SAM adapted, the image encoder stays frozen and its embeddings are computed once, while the prompt encoder and mask decoder are trained with AdamW at a learning rate of $10^{-4}$ and a weight decay of $10^{-4}$ for at most 50 epochs with a patience of 10. All trained models minimize the sum of binary cross-entropy and Dice loss, the checkpoint with the best validation Dice is used for testing, and predictions are thresholded at 0.5. UR and UP are both ResNet-34 U-Nets trained with the same recipe. Their only difference is the encoder initialization. For UR at 5\% labels, the runs with a patience of 15 stopped early on chest and ISIC and gave test Dice of 0.647 and 0.744. We therefore report longer runs with a patience of 100 for those two cells, which were stopped by hand after epoch 52 on chest and near epoch 99 on ISIC. The best checkpoints give 0.933 on chest and 0.808 on ISIC, and the longer Kvasir run gives the same 0.493 as before. Models for the cross-site experiment train for a fixed 30 epochs on one site. Every other reported test value comes from the best validation checkpoint.
 
-\begin{table}[t]
+\section{Results}
+
+\subsection{Full-Label and Label-Budget Results}
+The results answer the budget question by separating the value of learning from masks from the value of supplying a prompt at inference time. We first compare full-label quality, then examine label fractions, initialization, prompt behavior, automatic boxes, selective prompting, workload, and site coverage.
+
+\begin{figure}[t]
 \centering
-\caption{Full-label comparison. The best and second-best results per dataset are in \textbf{bold} and \underline{underlined}. The U-Net models see only the image. SAM frozen is SAM ViT-B without any training. SAM adapted trains the prompt encoder and mask decoder of the same model. Both SAM models receive a box derived from the ground-truth mask with up to 10 percent jitter per side, so they are interactive upper bounds. Empty predictions receive a normalized HD95 of 1.0.}
-\label{tab:main}
-\setlength{\tabcolsep}{6pt}
-\begin{tabular}{lccc}
-\toprule
-\multicolumn{4}{c}{\textbf{Kvasir-SEG}}\\
-\midrule
-Method & Dice$\uparrow$ & IoU$\uparrow$ & HD95$\downarrow$\\
-\midrule
-U-Net scratch & 0.738 & 0.623 & 0.134\\
-U-Net ImageNet & \textbf{0.882} & \textbf{0.819} & \underline{0.064}\\
-SAM frozen & 0.833 & 0.754 & 0.068\\
-SAM adapted & \underline{0.871} & \underline{0.780} & \textbf{0.045}\\
-\midrule
-\multicolumn{4}{c}{\textbf{ISIC 2018}}\\
-\midrule
-Method & Dice$\uparrow$ & IoU$\uparrow$ & HD95$\downarrow$\\
-\midrule
-U-Net scratch & 0.849 & 0.768 & 0.085\\
-U-Net ImageNet & \underline{0.883} & \textbf{0.807} & \underline{0.054}\\
-SAM frozen & 0.870 & 0.781 & 0.062\\
-SAM adapted & \textbf{0.887} & \underline{0.804} & \textbf{0.048}\\
-\midrule
-\multicolumn{4}{c}{\textbf{Chest X-ray (Montgomery + Shenzhen)}}\\
-\midrule
-Method & Dice$\uparrow$ & IoU$\uparrow$ & HD95$\downarrow$\\
-\midrule
-U-Net scratch & \underline{0.959} & \underline{0.923} & \underline{0.018}\\
-U-Net ImageNet & \textbf{0.961} & \textbf{0.926} & \textbf{0.016}\\
-SAM frozen & 0.795 & 0.669 & 0.097\\
-SAM adapted & 0.918 & 0.851 & 0.030\\
-\bottomrule
-\end{tabular}
-\end{table}
+\includegraphics[width=\columnwidth]{main_dice.pdf}
+\caption{Full-label mean Dice for the automatic image-only track with US, UR, and UP shown by solid bars, and the prompt-guided track with frozen and adapted SAM shown by hatched bars. SAM prompts are noisy boxes derived from reference masks. The vertical axis starts at 0.6. Read the bars within each dataset because the two tracks receive different information at inference time.}
+\label{fig:main_dice}
+\end{figure}
+
+\textbf{Full-label ranking.} Fig.~\ref{fig:main_dice} shows that the ranking changes with the domain. The automatic U-Nets reach their highest Dice on chest images. Target size and structure may contribute, but we did not test this. The prompt-guided methods are competitive on polyps and lesions because a box supplies useful localization. ImageNet initialization is especially helpful for polyps, while the difference between UR and UP is small on lungs. The two tracks must not be ranked against each other because the prompt-guided track receives localization information that the automatic track does not receive.
+
+\textbf{Reading the hatched bars.} The hatched bars show SAM conditioned on a noisy box derived from the reference mask. The frozen result measures the quality of SAM's original output head, while the adapted result measures a head trained with masks. Their values therefore describe segmentation conditional on a supplied box. They cannot show the cost or availability of obtaining that box in deployment.
+
+\textbf{Qualitative behavior.} Fig.~\ref{fig:inference_rep} shows why the numerical ranking changes. A box can localize a difficult object before SAM predicts its boundary, while an image-only U-Net must solve localization and segmentation together. This advantage is useful for small or ambiguous targets, but it does not transfer automatically to an automatic pipeline whose box still comes from a mask-trained model.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{inference_representative.pdf}
-\caption{Representative full-label predictions. Each row uses one test image, chosen as the image whose mean Dice over the four methods is closest to the dataset median. The ground truth is cyan and the prediction is red. Yellow dashed boxes show the noisy box given to both SAM models. The Dice of each panel is shown below it.}
+\caption{Representative full-label predictions. Each row uses one test image, chosen as the image whose mean Dice over the four methods is closest to the dataset median. The ground truth is cyan and the prediction is red. Yellow dashed boxes show the noisy box given to both SAM models. The Dice of each panel is shown below it. Both SAM models receive a noisy box derived from the reference mask.}
 \label{fig:inference_rep}
 \end{figure}
-
-\section{Results}
-
-\subsection{Main Results}
-
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{label_curves.pdf}
-\caption{Annotation efficiency. Mean test Dice against the share of labeled training images. SAM frozen uses no labels and is shown at 0 percent as a reference. Both SAM models receive the noisy box.}
+\includegraphics[width=\columnwidth]{efficiency.pdf}
+\caption{Mean Dice across nested label fractions. Panel (a) compares the automatic image-only UP and UR U-Nets. Panel (b) compares prompt-guided adapted SAM with noisy boxes derived from reference masks against frozen SAM with zero training masks. Read the slope as the change from additional training masks and read the frozen line as a zero-mask reference.}
 \label{fig:efficiency}
 \end{figure}
 
-\begin{table}[t]
-\centering
-\caption{Cross-site transfer on chest X-rays with U-Net ImageNet. Each model is tested on the test images of the target site. Cross-site models are trained for a fixed 30 epochs on the other site.}
-\label{tab:cross}
-\setlength{\tabcolsep}{4.5pt}
-\begin{tabular}{llcc}
-\toprule
-Train & Test & Dice$\uparrow$ & HD95$\downarrow$\\
-\midrule
-Montgomery & Shenzhen & 0.937 & 0.034\\
-Both sites & Shenzhen & \textbf{0.956} & \textbf{0.018}\\
-\midrule
-Shenzhen & Montgomery & 0.963 & 0.013\\
-Both sites & Montgomery & \textbf{0.978} & \textbf{0.008}\\
-\bottomrule
-\end{tabular}
-\end{table}
+\textbf{Automatic scaling.} In panel (a) of Fig.~\ref{fig:efficiency}, UP is consistently stronger than UR when labels are scarce, with the clearest separation on Kvasir. The gap is not monotonic, since it grows from 5 to 10 percent labels on Kvasir and ISIC. It narrows after 10 percent as the randomly initialized model learns from more supervision. On chest images, both models are already strong with few masks because the target occupies a large, stable structure. This panel isolates the effect of initialization on one architecture, but it cannot convert Dice into a human annotation cost.
 
-\begin{table}[t]
-\centering
-\caption{Paired comparisons at full labels. $\Delta$Dice is the mean per-image Dice difference with a 95 percent paired bootstrap interval. $p$ is the Holm-adjusted paired permutation $p$ value.}
-\label{tab:stats}
-\setlength{\tabcolsep}{3.2pt}
-\begin{tabular}{lccc}
-\toprule
-Comparison & $\Delta$Dice & 95\% CI & $p$\\
-\midrule
-\multicolumn{4}{c}{\textbf{Kvasir-SEG}}\\
-\midrule
-U-Net ImageNet $-$ U-Net scratch & +0.144 & [+0.111, +0.177] & $<$0.001\\
-SAM adapted $-$ U-Net scratch & +0.133 & [+0.097, +0.170] & $<$0.001\\
-U-Net ImageNet $-$ SAM adapted & +0.011 & [$-$0.022, +0.038] & 0.499\\
-\midrule
-\multicolumn{4}{c}{\textbf{ISIC 2018}}\\
-\midrule
-U-Net ImageNet $-$ U-Net scratch & +0.034 & [+0.026, +0.042] & $<$0.001\\
-SAM adapted $-$ U-Net scratch & +0.038 & [+0.028, +0.049] & $<$0.001\\
-U-Net ImageNet $-$ SAM adapted & $-$0.004 & [$-$0.012, +0.003] & 0.228\\
-\midrule
-\multicolumn{4}{c}{\textbf{Chest X-ray}}\\
-\midrule
-U-Net ImageNet $-$ U-Net scratch & +0.002 & [+0.000, +0.004] & 0.011\\
-SAM adapted $-$ U-Net scratch & $-$0.041 & [$-$0.049, $-$0.034] & $<$0.001\\
-U-Net ImageNet $-$ SAM adapted & +0.043 & [+0.035, +0.051] & $<$0.001\\
-\bottomrule
-\end{tabular}
-\end{table}
+\textbf{Prompt-guided scaling.} Panel (b) shows that adapted SAM begins with useful performance even at low label fractions, while frozen SAM provides a fixed zero-mask reference. Adapted SAM rises with labels on chest. On Kvasir it rises after a small dip between 5 and 10 percent labels. On ISIC the curve dips at 50 percent labels and we do not explain this dip. On Kvasir and ISIC, adapted SAM with few masks sits below the frozen reference, and Section~\ref{sec:prompts} traces this to the output head. The frozen baseline is strong on Kvasir and ISIC but weak on chest, so a prompt is not equally valuable across domains. This panel cannot show whether prompts are cheaper than masks because the experiment does not measure either cost.
 
+\subsection{Pretraining on a Fixed Architecture}
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{pretraining_gap.pdf}
+\caption{Mean Dice differences across label fractions. The solid line is UP minus UR on the automatic image-only track, and the dotted line is UR minus US as a secondary comparison. Read positive values as a gain for the first model in each difference, while noting that the UR minus US line also changes architecture and training recipe.}
+\label{fig:pretrain}
+\end{figure}
+
+\textbf{Where ImageNet matters.} Fig.~\ref{fig:pretrain} shows that the UP minus UR difference is largest for Kvasir at low label fractions, where few training images are available. Polyps are small and often low in contrast, which may explain the gap, but we did not test this. The difference is much smaller on ISIC and remains close to zero on chest, where the large lung regions may provide an easier segmentation signal. As labels increase, direct task supervision reduces the need for transferred features.
+
+\textbf{The secondary baseline.} The UR minus US curve is usually positive, but this difference cannot be attributed to architecture alone. US also uses a different optimizer and learning rate, so the comparison mixes model design and training recipe. The fixed UR versus UP comparison is therefore the evidence used for the pretraining conclusion.
+
+\subsection{Prompt-Guided SAM}\label{sec:prompts}
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{prompt_comparison.pdf}\\[-1pt]
 {\footnotesize (a) Prompt type at full labels}\\[4pt]
 \includegraphics[width=\columnwidth]{prompt_noise.pdf}\\[-1pt]
 {\footnotesize (b) Box jitter for frozen SAM}
-\caption{SAM prompt ablations. (a) Mean Dice of frozen and adapted SAM with a box, a noisy box, and a point pair. Adapted SAM is trained and tested with the same prompt type. (b) Mean Dice of frozen SAM when each side of the ground-truth box is moved by up to the given share of the box size.}
+\caption{SAM prompt comparisons. All prompts are derived from reference masks. (a) Mean Dice of frozen and adapted SAM with a box, a noisy box, and a point pair. Adapted SAM is trained and tested with the same prompt type. (b) Mean Dice of frozen SAM when each side of the ground-truth box is moved by up to the given share of the box size.}
 \label{fig:prompts}
 \end{figure}
+\textbf{Prompt quality.} Fig.~\ref{fig:prompts} shows that box prompts are much more reliable than point pairs for frozen SAM. This pattern is consistent with a box giving stronger location and extent information than a point pair. Increasing box jitter reduces performance, most sharply on chest, where a \(20\%\) perturbation lowers frozen SAM Dice to .678. The figure cannot show how much time a person needs to draw or correct each prompt.
 
-\textbf{Full-label benchmark.} Table~\ref{tab:main} compares the four methods when all training labels are available, and Fig.~\ref{fig:inference_rep} shows a representative test image for each method. Among the image-only models, U-Net ImageNet is the best on all three datasets, with Dice scores of 0.882 on Kvasir, 0.883 on ISIC, and 0.961 on chest X-ray. SAM adapted reaches 0.871, 0.887, and 0.918, so it is on par with U-Net ImageNet for polyps and skin lesions but clearly behind it for lungs. SAM frozen reaches 0.833, 0.870, and 0.795 without any training. Since both SAM models receive a box derived from the ground-truth mask, their scores should be read as interactive upper bounds rather than automatic performance. HD95 adds a useful nuance on Kvasir, where U-Net ImageNet returns an empty mask for 2 of the 134 test images, so its HD95 of 0.064 is worse than the 0.045 of SAM adapted even though its Dice is higher.
+\textbf{Frozen and adapted SAM.} Adapted SAM can improve on frozen SAM when its prompt encoder and mask decoder learn the dataset-specific boundary task. With a tight box, adapted SAM reaches .872 on Kvasir and .929 on chest. The low-label gap between adapted and frozen SAM is therefore mostly a difference between output heads under different training conditions. An audit of the untrained adapter found epoch 0 below the best trained epoch in all 15 dataset and fraction cells, so the checkpoint rule never selected epoch 0. These results do not show that adaptation harms SAM.
 
-\textbf{Annotation efficiency.} To measure how much labeled data each method needs, we retrain the three trainable methods on nested subsets with 5, 10, 25, 50, and 100 percent of the training images, so that every smaller subset is contained in the next larger one, while the validation and test sets stay fixed. Fig.~\ref{fig:efficiency} reports the resulting Dice scores. Pretraining matters most when labels are scarce. With 10 percent of the Kvasir labels, U-Net ImageNet and SAM adapted reach 0.791 and 0.785, whereas U-Net scratch reaches only 0.444. On the chest set, U-Net ImageNet already reaches 0.951 with 5 percent of the labels, only 0.010 below its full-label score. On Kvasir, SAM adapted starts higher but gains less from additional labels, rising from 0.790 to 0.871 while U-Net ImageNet rises from 0.747 to 0.882. This suggests that the box prompt already supplies much of the localization information that extra masks would otherwise provide.
+\subsection{Automatic Pipeline and Selective Prompts}
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{auto_pipeline.pdf}
+\caption{Automatic U-Net-to-SAM results across label fractions. The solid curves show UP alone and the automatic pipeline that sends a U-Net-predicted box to frozen SAM. The dashed reference condition sends a box derived from the reference mask to frozen SAM. Read the gap between the automatic and reference conditions as the effect of box generation, not as a human prompt cost.}
+\label{fig:auto}
+\end{figure}
 
-\textbf{Cross-site transfer.} Table~\ref{tab:cross} trains U-Net ImageNet on one chest site and tests it on the test images of the other site, and compares it with the same model trained on both sites. Training on Montgomery and testing on Shenzhen gives a Dice of 0.937, compared with 0.956 for the model trained on both sites. Training on Shenzhen and testing on Montgomery gives 0.963, compared with 0.978. The drop of 0.015 to 0.019 Dice shows a measurable site effect, although the two sites also differ in the number of training images.
+\textbf{Automatic boxes.} Fig.~\ref{fig:auto} tests whether a U-Net prediction can provide the box for frozen SAM. On Kvasir, the pipeline helps at \(5\%\) labels, increasing Dice from .747 to .767. It ties at \(10\%\) labels (.795 against .791). This is consistent with SAM improving some predictions after the U-Net has found the polyp, but the study did not isolate that mechanism. The benefit disappears from \(25\%\) labels on as UP becomes a stronger mask predictor.
 
-\textbf{Statistical validation.} Table~\ref{tab:stats} tests the main full-label differences with paired comparisons over the test images. Both pretrained models are significantly better than U-Net scratch on Kvasir and ISIC, with gains of 0.133 to 0.144 Dice on Kvasir. The difference between U-Net ImageNet and SAM adapted is not significant on Kvasir ($p=0.499$) or ISIC ($p=0.228$), whereas U-Net ImageNet is clearly better on chest by 0.043 Dice. Since every run uses a single seed, these tests capture the variation across test images but not across training runs.
+\textbf{Domain dependence.} The automatic pipeline falls behind UP on ISIC at every shown fraction and remains far below UP on chest. On chest, the predicted box overlaps the reference box by about .95, yet SAM reaches only about .84 while UP reaches about .96. This means that the limitation is not mainly box localization. It is the suitability of the frozen SAM output for the domain. The comparison cannot evaluate SAM without a mask-trained box generator because the automatic box itself comes from a U-Net trained on masks.
 
-\subsection{Ablation Studies}
+\textbf{Budget meaning.} A frozen SAM can replace part of the U-Net's boundary prediction after a trained localizer has supplied a useful box. It cannot generally replace the training masks needed to learn that localizer. The narrow Kvasir gain at low labels is therefore a pipeline effect, not evidence that SAM removes the mask budget.
 
-\textbf{Pretrained backbone.} Comparing U-Net scratch with U-Net ImageNet in Fig.~\ref{fig:efficiency} shows the value of a pretrained backbone. Because the two models also differ in their decoders, this comparison measures the combined effect of the pretrained ResNet-34 backbone rather than initialization alone. The gain is largest for the hardest target and the smallest label budgets. On Kvasir, it reaches 0.294 Dice at 5 percent and 0.347 at 10 percent, but shrinks to 0.144 at full labels. On ISIC, it falls from 0.055 at 5 percent to 0.034 at full labels, and on the chest set it is only 0.016 at 5 percent and 0.002 at full labels.
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{partial_prompt.pdf}
+\caption{Mean Dice when a selected share of test images receives a noisy box prompt derived from the reference mask and the remaining images retain the U-Net mask. Solid curves select uncertain images by mean pixel entropy, while dashed curves select images at random. Read the curves as the quality change from spending prompts on a larger share of the deployment.}
+\label{fig:partial}
+\end{figure}
 
-\textbf{Prompt type and prompt noise.} Figure~\ref{fig:prompts}(a) compares the three prompt types at full labels. A box is far more informative than a point. Frozen SAM with a box reaches 0.839, 0.883, and 0.844 on Kvasir, ISIC, and chest, while a point pair gives only 0.519, 0.525, and 0.497. Figure~\ref{fig:prompts}(b) shows how frozen SAM degrades as the box becomes less precise. Moving each side by up to 20 percent lowers Dice from 0.839 to 0.789 on Kvasir, from 0.883 to 0.832 on ISIC, and from 0.844 to 0.678 on chest. The chest set is the most sensitive, because a single box around both lungs also covers the region between them, which frozen SAM tends to include in its mask, as Fig.~\ref{fig:inference_rep} shows.
+\textbf{Selective prompting.} Fig.~\ref{fig:partial} shows that prompting the most uncertain Kvasir images can pay off when masks are scarce. With \(10\%\) masks, prompting one quarter of the images raises Dice from .791 to .827, whereas random selection reaches only .802. The reason is that entropy identifies images where the U-Net is unsure and a localization prompt can correct a difficult case. With full masks, prompting does not help Kvasir because the U-Net is already stronger than frozen SAM.
 
-\textbf{Scope of SAM adaptation.} Comparing frozen and adapted SAM under the same prompt isolates the effect of training the prompt encoder and mask decoder. With a box, adaptation raises Dice from 0.839 to 0.872 on Kvasir, from 0.883 to 0.906 on ISIC, and from 0.844 to 0.929 on chest. With a point pair, the gain is much larger, from 0.519 to 0.752, from 0.525 to 0.812, and from 0.497 to 0.912. Adaptation therefore helps most when the prompt is weak and when the target differs from natural objects. Since the prompt encoder and mask decoder are always trained together, these results do not separate their individual contributions.
+\textbf{When selection fails.} ISIC shows only a small gain when the most uncertain images receive prompts, and the gain is concentrated in a small portion of the deployment. Chest prompting lowers Dice because frozen SAM is weaker than the U-Net and uncertainty does not reliably identify images that SAM can improve. The practical rule is to spend prompts on images that are both uncertain and likely to benefit from SAM, rather than on uncertainty alone. This figure cannot identify those images without a validation procedure for the deployment domain.
 
-\subsection{Qualitative Results}
+\subsection{Annotation Workload}
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{workload.pdf}
+\caption{Illustrative workload for 1000 deployment images. Each strategy reports training masks, prompted images with boxes derived from reference masks, automatic inferences, and the resulting Dice for each dataset. Read the three counts together because a lower count in one category can increase the counts in another.}
+\label{fig:workload}
+\end{figure}
 
-Figure~\ref{fig:qualitative} shows the hardest common test image of each dataset for all four methods. On Kvasir, the pretrained U-Net returns an empty mask and the scratch U-Net reaches only 0.042, while both SAM models exceed 0.87 because the box already localizes the polyp. On ISIC, the faint lesion next to a hair line is hard for every model, and adapted SAM is the best at 0.655. The panels are descriptive and do not form a second metric.
+\textbf{Deployment accounting.} Fig.~\ref{fig:workload} compares four strategies for 1000 test images. Prompting every image uses no training masks but requires a prompt for every case. Training UP with \(10\%\) masks uses fewer human actions at deployment, while adding prompts to the most uncertain quarter can improve the result on Kvasir and ISIC. The same mixed strategy is harmful on chest because the prompt-guided model is weaker than the U-Net. The chart makes the tradeoff visible, but it does not assign a real time or labor cost to any action.
+
+\textbf{Break-even illustration.} If one mask costs \(r\) times one box prompt, a U-Net matches prompt-on-every-image SAM only when the deployment is larger than \(r\) times the masks it needs. Kvasir needs about half the training masks, ISIC about one quarter, and chest about \(5\%\) to reach the frozen prompt baseline. With \(r=10\), the corresponding thresholds are about 3520, 6490, and 260 images. This is an illustrative threshold, not a general efficiency result. The ratio \(r\) is assumed rather than measured, and the calculation ignores training compute, review effort, and fixed workflow cost.
+
+\subsection{Cross-Site and Hard Cases}
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{cross_site.pdf}
+\caption{Chest cross-site transfer with the ImageNet-initialized U-Net. Bars show Dice when training uses Montgomery only, Shenzhen only, or both sites, with the vertical axis starting at 0.92. Read the paired bars as the gain from covering both deployment sites with training masks.}
+\label{fig:cross}
+\end{figure}
+
+\textbf{Site coverage.} Fig.~\ref{fig:cross} shows that annotating both chest sites improves transfer in both directions. Training on Montgomery alone reaches .937 on Shenzhen, while adding Shenzhen raises the result to .956. The same pattern holds when testing on Montgomery after training on Shenzhen. The lesson is that an annotation budget should cover the deployment sites when site appearance changes, even if each individual site is easy to segment. This comparison cannot separate site coverage from the particular image composition of the two available datasets.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{inference_hard.pdf}
-\caption{Hard full-label case. Each row uses the test image with the lowest mean Dice over the four methods. Colors follow Fig.~\ref{fig:inference_rep}.}
+\caption{Hard full-label case. Each row uses the test image with the lowest mean Dice over the four methods. Colors follow Fig.~\ref{fig:inference_rep}. Both SAM models receive a noisy box derived from the reference mask.}
 \label{fig:qualitative}
 \end{figure}
+\textbf{Hard cases.} Fig.~\ref{fig:qualitative} reinforces the same lesson. On the hardest Kvasir image, both U-Nets are nearly empty while both SAM models exceed .87 because the target-derived box already solves localization. The faint ISIC lesion beside a hair remains difficult for every method, although adapted SAM reaches .655. These cases show that target-derived boxes remove a localization problem, but they do not guarantee correct boundaries.
 
 \section{Discussion}
-The results answer the three practical questions posed by the study. The best full-label automatic result is the pretrained U-Net on Kvasir and chest. Adapted SAM is competitive on ISIC and improves over its low-label counterpart as the prompt encoder and decoder adapt. The method that degrades most slowly depends on the domain. Pretrained U-Net is unusually flat on chest, while both U-Net models gain more on Kvasir as labels increase.
+\textbf{Budget answer.} For small, low-contrast targets such as polyps, a reasonable plan from these results is to train a localizer on enough masks and reserve prompts for uncertain images. For large targets such as lungs, the automatic U-Net already reached higher Dice than frozen SAM, so prompts brought no gain in this simulated setting. Skin lesions lie between these cases. The preferred split depends on whether the prompt can correct the specific errors made by the automatic model.
 
-The prompt results show that SAM quality is not a property of the backbone alone. A box prompt is much stronger than the point condition for every dataset in the frozen track. Increasing box jitter lowers Dice, with the largest observed decline on chest. This supports the decision to report interactive SAM separately. A prompt derived from a target mask provides information that is not available to an image-only automatic model.
+\textbf{Different information channels.} A training mask teaches a model where the object is and what its boundary looks like across many images. A prompt supplies localization for one inference. These actions are therefore not exchangeable. A prompt can rescue a hard case after localization is supplied, but it cannot teach a model how to localize future cases. A mask can improve future automatic inferences, but it does not provide deployment-time correction for every difficult image.
 
-The cross-site result adds a second caution. Both directions are strong in overlap, yet they are not identical. A pooled chest mean can therefore hide a site-specific difference. The same issue applies to the three datasets. A single average across polyp, lesion, and lung images would mix different visual and annotation regimes.
+\textbf{Pretraining.} The fixed-architecture comparison shows that ImageNet features mattered most on Kvasir when labels were scarce. This is consistent with a benefit for small or visually subtle targets, although the study did not test it. Their value decreases as task-specific masks accumulate. The chest results show why pretraining should not be treated as a universal substitute for annotation. When the target is already easy to localize, the initialization choice has less effect.
 
-The statistical analysis is useful for paired uncertainty but cannot solve the single-seed limitation. The bootstrap interval treats test images as the resampling unit. It does not represent the variability caused by a different initialization or a different training order. Holm correction limits family-wise overstatement within each prespecified dataset and fraction group, but it does not turn a small benchmark into clinical evidence.
+\textbf{Limits.} The prompts are synthetic and derived from reference masks. The workload analysis assumes a cost ratio rather than measuring human time. The automatic boxes are generated by simulated U-Net predictions, and the evaluation uses one fixed test split per dataset. The study also provides no clinical validation. These limits restrict the conclusions to segmentation quality and simulated annotation scenarios.
 
 \section{Conclusion}
-We evaluated U-Net and promptable SAM models under limited mask labels across three medical image domains. The pretrained U-Net is strongest in several automatic full-label comparisons. Adapted SAM is competitive on ISIC and benefits from a spatial prompt. Frozen SAM is highly sensitive to prompt type and box noise. The results support annotation-efficiency curves and explicit prompt provenance as necessary parts of a fair comparison.
+The annotation budget should be split according to the interaction between target appearance, model uncertainty, and prompt benefit. ImageNet initialization was most useful on Kvasir when masks were scarce. Frozen SAM is useful when a reliable box is available, but an automatic box still requires a mask-trained localizer and does not guarantee an improvement. Selective prompting can extend a limited mask budget when uncertainty identifies cases that SAM can repair, while indiscriminate prompting can reduce performance. The central practical lesson is that training masks and inference-time prompts solve different problems, so their allocation must be evaluated within the deployment domain rather than treated as a universal exchange rate.
+
+\appendix
+\section{Additional Results}
+\input{appendix_tables}
 
 \bibliographystyle{IEEEtran}
 \bibliography{refs}
