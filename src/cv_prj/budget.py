@@ -13,8 +13,7 @@ It reads the per-image tables of the A1 and AP runs and writes four things.
    range of mask to prompt cost ratios and deployment sizes. This is a sensitivity
    analysis. The ratios are assumptions and not measured costs.
 
-Everything uses the single training seed 17 and the frozen split. Bootstrap intervals
-resample test images only. They do not measure training or subset variance.
+Everything uses the frozen split. Differences are plain mean differences.
 """
 
 from __future__ import annotations
@@ -26,16 +25,16 @@ from pathlib import Path
 
 import numpy as np
 
-ROOT = Path(__file__).resolve().parents[2]
-POD = Path(os.environ.get("MEDSEG_POD_LIGHT", ROOT / "results" / "pod_light"))
-LAB = Path(os.environ.get("MEDSEG_LAB_LIGHT", ROOT / "results" / "lab_light"))
-OUT = Path(os.environ.get("MEDSEG_BUDGET_OUT", ROOT / "results" / "aggregate" / "budget"))
-DATASETS = ("kvasir", "isic", "chest")
-FRACTIONS = (5, 10, 25, 50, 100)
+from .common import DATASETS as DATASET_NAMES
+from .common import FRACTIONS, REPO_ROOT
+
+RUNS = Path(os.environ.get("MEDSEG_RUN_SUMMARIES", REPO_ROOT / "results" / "runs"))
+OUT = Path(os.environ.get("MEDSEG_BUDGET_OUT", REPO_ROOT / "results" / "aggregate" / "budget"))
 PROMPT_SHARES = (0.0, 0.1, 0.25, 0.5, 0.75, 1.0)
 COST_RATIOS = (5, 10, 20)
 DEPLOY_SIZES = (100, 1000, 10000)
 SEED = 17
+DATASETS = tuple(dataset for dataset, _ in DATASET_NAMES)
 
 
 def _read(path: Path) -> list[dict]:
@@ -57,32 +56,25 @@ def _column(rows: list[dict], key: str) -> np.ndarray:
 
 
 def _ap(dataset: str, fraction: int) -> list[dict]:
-    return _read(LAB / f"AP__{dataset}__f{fraction}__pnone__s{SEED}" / "metrics_per_image.csv")
+    return _read(RUNS / f"AP__{dataset}__f{fraction}__pnone__s{SEED}" / "metrics_per_image.csv")
 
 
 def _adapted_dir(dataset: str, fraction: int) -> Path:
     family = "B5" if fraction == 5 else "S1"
-    return POD / f"{family}__{dataset}__f{fraction}__pnoisy_box__s{SEED}"
+    return RUNS / f"{family}__{dataset}__f{fraction}__pnoisy_box__s{SEED}"
 
 
 def _n_train() -> dict[str, int]:
-    return json.loads((POD / "n_train_masks.json").read_text())
-
-
-def _bootstrap(values: np.ndarray, draws: int = 2000) -> tuple[float, float]:
-    rng = np.random.default_rng(SEED)
-    index = rng.integers(0, len(values), size=(draws, len(values)))
-    means = values[index].mean(axis=1)
-    return float(np.percentile(means, 2.5)), float(np.percentile(means, 97.5))
+    return json.loads((RUNS / "n_train_masks.json").read_text())
 
 
 def epoch0_audit() -> list[dict]:
     """Apply the validation rule with epoch 0 added to the candidates."""
     rows = []
     for dataset in DATASETS:
-        summary = json.loads((LAB / f"A1__{dataset}__f0__pnoisy_box__s{SEED}" / "summary.json").read_text())
+        summary = json.loads((RUNS / f"A1__{dataset}__f0__pnoisy_box__s{SEED}" / "summary.json").read_text())
         epoch0_val, epoch0_test = float(summary["epoch0_val_dice"]), float(summary["dice_mean"])
-        frozen = json.loads((POD / f"S0__{dataset}__f0__pnoisy_box__s{SEED}" / "summary.json").read_text())
+        frozen = json.loads((RUNS / f"S0__{dataset}__f0__pnoisy_box__s{SEED}" / "summary.json").read_text())
         for fraction in FRACTIONS:
             directory = _adapted_dir(dataset, fraction)
             history = json.loads((directory / "history.json").read_text())["history"]
@@ -114,7 +106,6 @@ def pipeline_table() -> list[dict]:
             table = _ap(dataset, fraction)
             unet, auto = _column(table, "unet_dice"), _column(table, "autobox_dice")
             gt, noisy = _column(table, "gtbox_dice"), _column(table, "noisybox_dice")
-            low, high = _bootstrap(auto - unet)
             rows.append(
                 {
                     "dataset": dataset,
@@ -125,8 +116,6 @@ def pipeline_table() -> list[dict]:
                     "gt_box_sam": round(gt.mean(), 4),
                     "noisy_box_sam": round(noisy.mean(), 4),
                     "auto_minus_unet": round((auto - unet).mean(), 4),
-                    "auto_minus_unet_ci_low": round(low, 4),
-                    "auto_minus_unet_ci_high": round(high, 4),
                     "auto_box_iou_with_gt_box": round(_column(table, "autobox_box_iou").mean(), 4),
                     "unet_empty_rate": round(_column(table, "unet_pred_empty").mean(), 4),
                 }
@@ -136,7 +125,7 @@ def pipeline_table() -> list[dict]:
 
 
 def _selected_dice(unet: np.ndarray, prompted: np.ndarray, order: np.ndarray, share: float) -> float:
-    count = int(round(share * len(unet)))
+    count = round(share * len(unet))
     values = unet.copy()
     chosen = order[:count]
     values[chosen] = prompted[chosen]
@@ -223,56 +212,10 @@ def cost_model() -> tuple[list[dict], list[dict]]:
     return frontier_rows, break_rows
 
 
-def figures() -> None:
-    import matplotlib
-
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-
-    partial = _read(OUT / "partial_prompt.csv")
-    fig, axes = plt.subplots(1, 3, figsize=(11, 3.2), sharex=True)
-    for axis, dataset in zip(axes, DATASETS):
-        for fraction, colour in ((10, "#1f77b4"), (100, "#d62728")):
-            rows = [r for r in partial if r["dataset"] == dataset and int(r["label_fraction"]) == fraction]
-            share = [float(r["prompt_share"]) * 100 for r in rows]
-            axis.plot(share, [float(r["entropy_selected"]) for r in rows], "-o", color=colour, label=f"{fraction}% masks, by entropy")
-            axis.plot(share, [float(r["random_expected"]) for r in rows], "--", color=colour, alpha=0.6, label=f"{fraction}% masks, random")
-        axis.set_title(dataset)
-        axis.set_xlabel("images prompted (%)")
-        axis.grid(alpha=0.3)
-    axes[0].set_ylabel("Dice")
-    axes[0].legend(fontsize=7)
-    fig.tight_layout()
-    fig.savefig(OUT / "partial_prompt.png", dpi=200)
-    plt.close(fig)
-
-    frontier = _read(OUT / "cost_model.csv")
-    fig, axes = plt.subplots(len(DEPLOY_SIZES), 3, figsize=(11, 8), sharey="col")
-    for row_index, size in enumerate(DEPLOY_SIZES):
-        for col_index, dataset in enumerate(DATASETS):
-            axis = axes[row_index][col_index]
-            for ratio, colour in zip(COST_RATIOS, ("#2a9d8f", "#e9c46a", "#e76f51")):
-                rows = [r for r in frontier if r["dataset"] == dataset and int(r["cost_ratio"]) == ratio and int(r["deploy_size"]) == size]
-                axis.step([float(r["cost"]) for r in rows], [float(r["dice"]) for r in rows], where="post", color=colour, label=f"c_m/c_b = {ratio}")
-            axis.set_xscale("log")
-            axis.grid(alpha=0.3)
-            if row_index == 0:
-                axis.set_title(dataset)
-            if col_index == 0:
-                axis.set_ylabel(f"N = {size}\nDice")
-            if row_index == len(DEPLOY_SIZES) - 1:
-                axis.set_xlabel("total cost (prompt units)")
-    axes[0][0].legend(fontsize=7)
-    fig.tight_layout()
-    fig.savefig(OUT / "cost_frontier.png", dpi=200)
-    plt.close(fig)
-
-
 def main() -> None:
     audit = epoch0_audit()
     pipeline = pipeline_table()
     cost_model()
-    figures()
     flips = [r for r in audit if r["selected"] == "epoch0"]
     print(f"epoch0 audit rows {len(audit)}, cells where epoch 0 wins {len(flips)}")
     print(f"pipeline rows {len(pipeline)}, outputs in {OUT}")
