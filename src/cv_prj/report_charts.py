@@ -184,7 +184,7 @@ def main_dice(values: dict, unet: dict, output: Path) -> None:
             )
     axis.set_xticks(x, [name for _, name in DATASETS])
     axis.set_ylim(0.6, 1.0)
-    axis.set_ylabel("Mean Dice (axis starts at 0.6)")
+    axis.set_ylabel("Mean Dice")
     _grid(axis)
     handles, labels = axis.get_legend_handles_labels()
     figure.legend(
@@ -570,7 +570,7 @@ def cross_site(output: Path) -> None:
             )
     axis.set_xticks(x, [group[0] for group in groups])
     axis.set_ylim(0.92, 1.0)
-    axis.set_ylabel("Mean Dice (axis starts at 0.92)")
+    axis.set_ylabel("Mean Dice")
     _grid(axis)
     axis.legend(frameon=False, loc="upper left", fontsize=FONT - 1.5, handlelength=1.0)
     figure.tight_layout(pad=0.1)
