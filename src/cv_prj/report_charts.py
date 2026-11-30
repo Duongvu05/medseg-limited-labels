@@ -172,16 +172,6 @@ def main_dice(values: dict, unet: dict, output: Path) -> None:
             label=label,
             zorder=2,
         )
-        for position, height in zip(positions, heights):
-            axis.text(
-                position,
-                height + 0.004,
-                f"{height:.2f}".lstrip("0"),
-                ha="center",
-                va="bottom",
-                fontsize=FONT - 3,
-                rotation=90,
-            )
     axis.set_xticks(x, [name for _, name in DATASETS])
     axis.set_ylim(0.6, 1.0)
     axis.set_ylabel("Mean Dice")
@@ -577,7 +567,7 @@ def cross_site(output: Path) -> None:
     width = 0.34
     for index, color in enumerate((GREY, METHODS["unet_pretrained"][1])):
         heights = [group[1][index] for group in groups]
-        bars = axis.bar(
+        axis.bar(
             x + (index - 0.5) * (width + 0.02),
             heights,
             width,
@@ -587,15 +577,6 @@ def cross_site(output: Path) -> None:
             edgecolor="black",
             linewidth=0.4,
         )
-        for bar, height in zip(bars, heights):
-            axis.text(
-                bar.get_x() + bar.get_width() / 2,
-                height + 0.001,
-                f"{height:.3f}",
-                ha="center",
-                va="bottom",
-                fontsize=FONT - 1.5,
-            )
     axis.set_xticks(x, [group[0] for group in groups])
     axis.set_ylim(0.92, 1.0)
     axis.set_ylabel("Mean Dice")
