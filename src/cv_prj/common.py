@@ -1,3 +1,5 @@
+"""Paths, seeds, shared constants and small file helpers used by every module."""
+
 from __future__ import annotations
 
 import csv

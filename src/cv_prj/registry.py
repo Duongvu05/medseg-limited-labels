@@ -1,3 +1,5 @@
+"""Expands the run list in docs/experiment_list.md into configs/registry.yaml."""
+
 from __future__ import annotations
 
 import argparse

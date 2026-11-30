@@ -1,3 +1,5 @@
+"""Training and evaluation of a single run (U-Net, frozen SAM, adapted SAM and cross-site)."""
+
 from __future__ import annotations
 
 import json

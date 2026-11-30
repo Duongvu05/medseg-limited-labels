@@ -1,3 +1,5 @@
+"""Command line entry point. Run ``python -m cv_prj --help`` for the commands."""
+
 from __future__ import annotations
 
 import argparse

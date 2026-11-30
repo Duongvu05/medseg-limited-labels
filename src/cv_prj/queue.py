@@ -1,3 +1,5 @@
+"""Resumable queue that launches the runs of the registry on one GPU."""
+
 from __future__ import annotations
 
 import argparse

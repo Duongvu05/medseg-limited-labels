@@ -1,3 +1,5 @@
+"""U-Nets, SAM loading, prompt generation and the SAM adapter forward pass."""
+
 from __future__ import annotations
 
 import os

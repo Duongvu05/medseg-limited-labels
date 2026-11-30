@@ -1,3 +1,5 @@
+"""Quick checks of the data pipeline, metrics, prompts and GPU memory use."""
+
 from __future__ import annotations
 
 import torch

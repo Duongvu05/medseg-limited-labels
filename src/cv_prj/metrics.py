@@ -1,3 +1,5 @@
+"""Per-image segmentation metrics (Dice, IoU, HD95, surface distance, sensitivity, precision)."""
+
 from __future__ import annotations
 
 import numpy as np

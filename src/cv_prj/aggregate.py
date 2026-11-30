@@ -1,3 +1,5 @@
+"""Tables from the per-run result files (main, prompt, cross-site, efficiency and failure tables)."""
+
 from __future__ import annotations
 
 import json

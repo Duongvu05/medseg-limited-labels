@@ -1,3 +1,5 @@
+"""Dataset preparation, the frozen train, validation and test split, nested label subsets and cached images."""
+
 from __future__ import annotations
 
 import io

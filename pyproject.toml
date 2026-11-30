@@ -44,6 +44,7 @@ select = ["E", "W", "F", "I", "UP", "B", "SIM", "N", "RUF"]
 ignore = ["E501", "N802", "N803", "N806", "N812", "B905", "SIM108", "UP031", "RUF005", "RUF059"]
 
 [tool.ruff.lint.per-file-ignores]
+# The nested probe functions use names that are deleted after the probe returns. Ruff reads that as a use after del.
 "src/cv_prj/smoke.py" = ["F821"]
 
 [tool.ruff.lint.isort]
