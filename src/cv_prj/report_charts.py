@@ -296,7 +296,7 @@ def pretraining_gap(unet: dict, output: Path) -> None:
     plt = _style()
     figure, axis = plt.subplots(figsize=(WIDTH, 1.85))
     xs = list(range(len(FRACTIONS)))
-    for dataset, name in DATASETS:
+    for dataset, _ in DATASETS:
         color, marker = DATASET_STYLE[dataset]
         axis.plot(
             xs,
@@ -308,7 +308,6 @@ def pretraining_gap(unet: dict, output: Path) -> None:
             markersize=3,
             linewidth=1.0,
             color=color,
-            label=f"{name}, ImageNet minus random",
             zorder=3,
         )
         axis.plot(
@@ -323,7 +322,6 @@ def pretraining_gap(unet: dict, output: Path) -> None:
             color=color,
             linestyle=":",
             markerfacecolor="white",
-            label=f"{name}, random minus custom scratch",
             zorder=3,
         )
     axis.axhline(0, color="#444444", linewidth=0.6, zorder=1)
@@ -331,13 +329,54 @@ def pretraining_gap(unet: dict, output: Path) -> None:
     axis.set_xlabel("Labeled training images (%)")
     axis.set_ylabel("Dice difference")
     _grid(axis)
-    axis.legend(
+    from matplotlib.lines import Line2D
+
+    dataset_keys = [
+        Line2D(
+            [0],
+            [0],
+            color=DATASET_STYLE[d][0],
+            marker=DATASET_STYLE[d][1],
+            markersize=3,
+            linewidth=1.0,
+            label=short,
+        )
+        for d, short in (("kvasir", "Kvasir"), ("isic", "ISIC"), ("chest", "Chest"))
+    ]
+    style_keys = [
+        Line2D([0], [0], color="#444444", linewidth=1.0, label="UP \u2212 UR (ImageNet)"),
+        Line2D(
+            [0],
+            [0],
+            color="#444444",
+            linewidth=0.8,
+            linestyle=":",
+            label="UR \u2212 US (architecture, recipe)",
+        ),
+    ]
+    small = FONT - 1.5
+    first = axis.legend(
+        handles=dataset_keys,
+        loc="lower left",
+        bbox_to_anchor=(0.0, 1.0),
+        ncol=3,
         frameon=False,
+        fontsize=small,
+        handlelength=1.6,
+        columnspacing=0.8,
+        borderaxespad=0.2,
+    )
+    axis.add_artist(first)
+    axis.legend(
+        handles=style_keys,
+        loc="lower right",
+        bbox_to_anchor=(1.0, 1.0),
         ncol=1,
-        loc="upper right",
-        fontsize=FONT - 2.5,
+        frameon=False,
+        fontsize=small,
         handlelength=1.8,
-        labelspacing=0.2,
+        labelspacing=0.15,
+        borderaxespad=0.2,
     )
     figure.tight_layout(pad=0.1)
     _save(figure, output)
