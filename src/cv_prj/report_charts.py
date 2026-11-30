@@ -167,7 +167,7 @@ def main_dice(values: dict, unet: dict, output: Path) -> None:
             width,
             color=color,
             hatch="///" if prompted else None,
-            edgecolor="white" if prompted else color,
+            edgecolor="black",
             linewidth=0.4,
             label=label,
             zorder=2,
@@ -464,7 +464,7 @@ def workload(values: dict, output: Path, deploy: int = 1000) -> None:
         )
         for r in _read(RESULTS / "aggregate/budget/partial_prompt.csv")
     }
-    figure, axes = plt.subplots(3, 1, figsize=(WIDTH, 4.0), sharex=True)
+    figure, axes = plt.subplots(1, 3, figsize=(WIDTH, 2.3), sharey=True)
     colors = {"masks": "#7a4f9a", "prompts": "#eb6834", "auto": "#2a9d8f"}
     labels = {
         "masks": "Training masks",
@@ -495,6 +495,8 @@ def workload(values: dict, output: Path, deploy: int = 1000) -> None:
                 color=colors[key],
                 label=labels[key],
                 zorder=2,
+                edgecolor="black",
+                linewidth=0.4,
             )
             for position, count in zip(x + (offset - 1) * (width + 0.02), counts):
                 axis.text(
@@ -507,24 +509,20 @@ def workload(values: dict, output: Path, deploy: int = 1000) -> None:
                     rotation=90,
                 )
         axis.set_yscale("log")
-        axis.set_ylim(0.6, 40000)
+        axis.set_ylim(0.6, 8000)
         axis.set_yticks([1, 10, 100, 1000])
         axis.set_yticklabels(["1", "10", "100", "1000"])
-        axis.set_ylabel("Images")
+        if dataset == DATASETS[0][0]:
+            axis.set_ylabel("Images")
         axis.minorticks_off()
         axis.set_title(name, pad=2, fontsize=FONT)
-        for position, strategy in zip(x, strategies):
-            axis.text(
-                position,
-                9000,
-                f"Dice {strategy[4]:.3f}",
-                ha="center",
-                va="bottom",
-                fontsize=FONT - 2,
-                fontweight="bold",
-            )
+        axis.set_xticks(
+            x,
+            [f"{s[0].replace(chr(10), ' ')}  ({s[4]:.3f})" for s in strategies],
+            fontsize=FONT - 2.5,
+            rotation=90,
+        )
         _grid(axis)
-    axes[-1].set_xticks(np.arange(4), [s[0] for s in strategies], fontsize=FONT - 2)
     handles, labs = axes[0].get_legend_handles_labels()
     figure.legend(
         handles,
@@ -537,7 +535,7 @@ def workload(values: dict, output: Path, deploy: int = 1000) -> None:
         columnspacing=0.8,
         fontsize=FONT - 1.5,
     )
-    figure.tight_layout(pad=0.2, h_pad=0.6, rect=(0, 0, 1, 0.95))
+    figure.tight_layout(pad=0.2, h_pad=0.6, rect=(0, 0, 1, 0.92))
     _save(figure, output)
     plt.close(figure)
 
@@ -558,6 +556,8 @@ def cross_site(output: Path) -> None:
             color=color,
             label=names[index],
             zorder=2,
+            edgecolor="black",
+            linewidth=0.4,
         )
         for bar, height in zip(bars, heights):
             axis.text(
@@ -598,6 +598,8 @@ def prompt_comparison(values: dict, output: Path) -> None:
                 color=color,
                 label=label,
                 zorder=2,
+                edgecolor="black",
+                linewidth=0.4,
             )
         axis.set_title(name, pad=2)
         axis.set_xticks(x, [text for _, text in prompts])
