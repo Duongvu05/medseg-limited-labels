@@ -473,16 +473,16 @@ def workload(values: dict, output: Path, deploy: int = 1000) -> None:
     }
     for axis, (dataset, name) in zip(axes, DATASETS):
         strategies = [
-            ("SAM,\nprompt all", 0, deploy, 0, values[(dataset, "sam_frozen", 0, "noisy_box")]),
-            ("U-Net 10%", n_train[f"{dataset}_10"], 0, deploy, partial[(dataset, 10, 0.0)]),
+            ("SAM,\nprompt\nall", 0, deploy, 0, values[(dataset, "sam_frozen", 0, "noisy_box")]),
+            ("U-Net\n10%", n_train[f"{dataset}_10"], 0, deploy, partial[(dataset, 10, 0.0)]),
             (
-                "U-Net 10%\n+25% prompts",
+                "U-Net\n10%\n+25%\nprompts",
                 n_train[f"{dataset}_10"],
                 deploy // 4,
                 deploy - deploy // 4,
                 partial[(dataset, 10, 0.25)],
             ),
-            ("U-Net 100%", n_train[f"{dataset}_100"], 0, deploy, partial[(dataset, 100, 0.0)]),
+            ("U-Net\n100%", n_train[f"{dataset}_100"], 0, deploy, partial[(dataset, 100, 0.0)]),
         ]
         x = np.arange(len(strategies))
         width = 0.26
@@ -508,9 +508,8 @@ def workload(values: dict, output: Path, deploy: int = 1000) -> None:
         axis.set_title(name, pad=2, fontsize=FONT)
         axis.set_xticks(
             x,
-            [f"{s[0].replace(chr(10), ' ')}  ({s[4]:.3f})" for s in strategies],
-            fontsize=FONT - 2.5,
-            rotation=90,
+            [s[0] for s in strategies],
+            fontsize=FONT - 3.5,
         )
         _grid(axis)
     handles, labs = axes[0].get_legend_handles_labels()
