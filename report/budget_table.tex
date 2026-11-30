@@ -1,0 +1,31 @@
+\begin{table}[t]
+\centering
+\caption{Mean test Dice at every label fraction. The first three columns are image-only U-Nets and the last two are prompt-guided SAM with a noisy box derived from the reference mask. Frozen SAM uses no training masks, so its value repeats on every row of a dataset. The best result inside each track is in \textbf{bold}. The UR value at 5\% labels on chest and ISIC is a longer run with a patience of 100 that was stopped by hand.}
+\label{tab:budget}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{llccccc}
+\toprule
+ & & \multicolumn{3}{c}{Image only} & \multicolumn{2}{c}{Prompt-guided}\\
+\cmidrule(lr){3-5}\cmidrule(lr){6-7}
+Dataset & Labels & US & UR & UP & SAM frozen & SAM adapted\\
+\midrule
+Kvasir & 5\% & 0.453 & 0.493 & \textbf{0.747} & \textbf{0.833} & 0.790 \\
+ & 10\% & 0.444 & 0.504 & \textbf{0.791} & \textbf{0.833} & 0.785 \\
+ & 25\% & 0.543 & 0.630 & \textbf{0.832} & \textbf{0.833} & 0.810 \\
+ & 50\% & 0.664 & 0.764 & \textbf{0.864} & 0.833 & \textbf{0.843} \\
+ & 100\% & 0.738 & 0.794 & \textbf{0.882} & 0.833 & \textbf{0.871} \\
+\midrule
+ISIC & 5\% & 0.779 & 0.808 & \textbf{0.834} & \textbf{0.870} & 0.833 \\
+ & 10\% & 0.795 & 0.825 & \textbf{0.868} & \textbf{0.870} & 0.846 \\
+ & 25\% & 0.816 & 0.853 & \textbf{0.876} & \textbf{0.870} & 0.862 \\
+ & 50\% & 0.820 & 0.861 & \textbf{0.879} & \textbf{0.870} & 0.849 \\
+ & 100\% & 0.849 & 0.875 & \textbf{0.883} & 0.870 & \textbf{0.887} \\
+\midrule
+Chest & 5\% & 0.935 & 0.933 & \textbf{0.951} & 0.795 & \textbf{0.877} \\
+ & 10\% & 0.927 & 0.944 & \textbf{0.957} & 0.795 & \textbf{0.884} \\
+ & 25\% & 0.947 & 0.954 & \textbf{0.959} & 0.795 & \textbf{0.905} \\
+ & 50\% & 0.958 & 0.957 & \textbf{0.959} & 0.795 & \textbf{0.910} \\
+ & 100\% & 0.959 & 0.957 & \textbf{0.961} & 0.795 & \textbf{0.918} \\
+\bottomrule
+\end{tabular}
+\end{table}

@@ -79,9 +79,9 @@ The per-run summaries and per-image metrics that the paper uses are in `results/
 
 | Output in the paper | Command | Reads | Writes |
 |---|---|---|---|
-| Figures `efficiency`, `pretraining_gap`, `prompts`, `auto_pipeline`, `partial_prompt`, `workload`, `cross_site` | `uv run python -m cv_prj figures` | `results/aggregate/main_table.csv`, `results/runs/`, `results/aggregate/budget/` | `report/figures/*.pdf` |
+| Figures `pretraining_gap`, `prompts`, `auto_pipeline`, `partial_prompt`, `workload`, `cross_site` | `uv run python -m cv_prj figures` | `results/aggregate/main_table.csv`, `results/runs/`, `results/aggregate/budget/` | `report/figures/*.pdf` |
 | Table I (full-label Dice, IoU, HD95) | `uv run python -m cv_prj figures` | `results/aggregate/inference/main_table_compact.csv`, `results/runs/` | `report/main_table.tex` |
-| Appendix table (Dice at every label fraction) | `uv run python -m cv_prj figures` | `results/aggregate/main_table.csv`, `results/runs/` | `report/appendix_tables.tex` |
+| Table II (Dice at every label fraction) | `uv run python -m cv_prj figures` | `results/aggregate/main_table.csv`, `results/runs/` | `report/budget_table.tex` |
 | Epoch 0 audit, pipeline, partial prompting and workload tables | `uv run python -m cv_prj budget` | `results/runs/` | `results/aggregate/budget/*.csv` |
 | Main tables from raw per-image results | `MEDSEG_RUNS=<full runs> uv run python -m cv_prj aggregate` | `<runs>/results/*/metrics_per_image.csv` | `<runs>/aggregate/*.csv` |
 | Qualitative figures | `MEDSEG_RUNS=<full runs> uv run python -m cv_prj.inference_figures` | saved predictions | `report/figures/inference_*.pdf` |

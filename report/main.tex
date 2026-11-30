@@ -195,16 +195,11 @@ The results answer the budget question by separating the value of learning from 
 \caption{Representative full-label predictions. Each row uses one test image, chosen as the image whose mean Dice over the four methods is closest to the dataset median. The ground truth is cyan and the prediction is red. Yellow dashed boxes show the noisy box given to both SAM models. The Dice of each panel is shown below it. Both SAM models receive a noisy box derived from the reference mask.}
 \label{fig:inference_rep}
 \end{figure}
-\begin{figure}[t]
-\centering
-\includegraphics[width=\columnwidth]{efficiency.pdf}
-\caption{Mean Dice across nested label fractions. Panel (a) compares the automatic image-only UP (solid) and UR (dashed) U-Nets. Panel (b) shows prompt-guided adapted SAM (lines) with noisy boxes derived from reference masks. The squares at the left of panel (b), marked 0 (frozen), are frozen SAM, which uses zero training masks and serves as a reference. Read the slope as the change from additional training masks.}
-\label{fig:efficiency}
-\end{figure}
+\input{budget_table}
 
-\textbf{Automatic scaling.} In panel (a) of Fig.~\ref{fig:efficiency}, UP is consistently stronger than UR when labels are scarce, with the clearest separation on Kvasir. The gap is not monotonic, since it grows from 5 to 10 percent labels on Kvasir and ISIC. It narrows after 10 percent as the randomly initialized model learns from more supervision. On chest images, both models are already strong with few masks because the target occupies a large, stable structure. This panel isolates the effect of initialization on one architecture, but it cannot convert Dice into a human annotation cost.
+\textbf{Automatic scaling.} In the image-only columns of Table~\ref{tab:budget}, UP is consistently stronger than UR when labels are scarce, with the clearest separation on Kvasir. The gap is not monotonic, since it grows from 5 to 10 percent labels on Kvasir and ISIC. It narrows after 10 percent as the randomly initialized model learns from more supervision. On chest images, both models are already strong with few masks because the target occupies a large, stable structure. This comparison isolates the effect of initialization on one architecture, but it cannot convert Dice into a human annotation cost.
 
-\textbf{Prompt-guided scaling.} Panel (b) shows that adapted SAM begins with useful performance even at low label fractions, while frozen SAM provides a fixed zero-mask reference. Adapted SAM rises with labels on chest. On Kvasir it rises after a small dip between 5 and 10 percent labels. On ISIC the curve dips at 50 percent labels and we do not explain this dip. On Kvasir and ISIC, adapted SAM with few masks sits below the frozen reference, and Section~\ref{sec:prompts} traces this to the output head. The frozen baseline is strong on Kvasir and ISIC but weak on chest, so a prompt is not equally valuable across domains. This panel cannot show whether prompts are cheaper than masks because the experiment does not measure either cost.
+\textbf{Prompt-guided scaling.} The prompt-guided columns of Table~\ref{tab:budget} show that adapted SAM begins with useful performance even at low label fractions, while frozen SAM provides a fixed zero-mask reference. Adapted SAM rises with labels on chest. On Kvasir it rises after a small dip between 5 and 10 percent labels. On ISIC the curve dips at 50 percent labels and we do not explain this dip. On Kvasir and ISIC, adapted SAM with few masks sits below the frozen reference, and Section~\ref{sec:prompts} traces this to the output head. The frozen baseline is strong on Kvasir and ISIC but weak on chest, so a prompt is not equally valuable across domains. This comparison cannot show whether prompts are cheaper than masks because the experiment does not measure either cost.
 
 \subsection{Pretraining on a Fixed Architecture}
 \begin{figure}[t]
@@ -289,10 +284,6 @@ The results answer the budget question by separating the value of learning from 
 
 \section{Conclusion}
 The annotation budget should be split according to the interaction between target appearance, model uncertainty, and prompt benefit. ImageNet initialization was most useful on Kvasir when masks were scarce. Frozen SAM is useful when a reliable box is available, but an automatic box still requires a mask-trained localizer and does not guarantee an improvement. Selective prompting can extend a limited mask budget when uncertainty identifies cases that SAM can repair, while indiscriminate prompting can reduce performance. The central practical lesson is that training masks and inference-time prompts solve different problems, so their allocation must be evaluated within the deployment domain rather than treated as a universal exchange rate.
-
-\appendix
-\section{Additional Results}
-\input{appendix_tables}
 
 \bibliographystyle{IEEEtran}
 \bibliography{refs}

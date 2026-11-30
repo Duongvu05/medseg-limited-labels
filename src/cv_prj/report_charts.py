@@ -765,34 +765,43 @@ def main_table_tex(output: Path) -> None:
     output.write_text("\n".join(out))
 
 
-def appendix_tables(output: Path) -> None:
-    """Write the appendix table with the mean test Dice at every label fraction."""
+def budget_table_tex(output: Path) -> None:
+    """Write the Dice table for every label fraction. Methods are ranked inside each track."""
     rows = _run_rows()
-    datasets = ["kvasir", "isic", "chest"]
-    long_runs = {
-        r["dataset"]: float(r["long_run_test_dice"])
-        for r in _read(RESULTS / "aggregate/ur/ur_5pct_convergence.csv")
-    }
+    unet = unet_values(load(RESULTS / "aggregate/main_table.csv"))
+    names = {"kvasir": "Kvasir", "isic": "ISIC", "chest": "Chest"}
+    caption = (
+        "Mean test Dice at every label fraction. The first three columns are image-only U-Nets "
+        "and the last two are prompt-guided SAM with a noisy box derived from the reference mask. "
+        "Frozen SAM uses no training masks, so its value repeats on every row of a dataset. "
+        "The best result inside each track is in \\textbf{bold}. The UR value at 5\\% labels on "
+        "chest and ISIC is a longer run with a patience of 100 that was stopped by hand."
+    )
     out = [
-        "\\begin{table}[t]\n\\centering\n\\caption{Mean test Dice at every label fraction. SAM adapted uses a noisy box derived from the reference mask. The UR value at 5\\% labels is the longer run described in the setup, stopped by hand on chest and ISIC.}\n\\label{tab:appendix_budget}\n\\setlength{\\tabcolsep}{4pt}\n\\begin{tabular}{llcccc}\n\\toprule\nDataset & Labels & US & UR & UP & SAM adapted\\\\\n\\midrule"
+        "\\begin{table}[t]\n\\centering\n\\caption{%s}\n\\label{tab:budget}\n"
+        "\\setlength{\\tabcolsep}{3.5pt}\n\\begin{tabular}{llccccc}\n\\toprule\n"
+        " & & \\multicolumn{3}{c}{Image only} & \\multicolumn{2}{c}{Prompt-guided}\\\\\n"
+        "\\cmidrule(lr){3-5}\\cmidrule(lr){6-7}\n"
+        "Dataset & Labels & US & UR & UP & SAM frozen & SAM adapted\\\\\n\\midrule" % caption
     ]
-    for index, dataset in enumerate(datasets):
+    for index, dataset in enumerate(names):
         if index:
             out.append("\\midrule")
-        short = {"kvasir": "Kvasir", "isic": "ISIC", "chest": "Chest"}[dataset]
+        frozen = float(rows[(dataset, "sam_frozen", 0, "noisy_box")]["dice_mean"])
         for fraction in FRACTIONS:
-            scratch = float(rows[(dataset, "unet_scratch", fraction, "none")]["dice_mean"])
-            pretrained = float(rows[(dataset, "unet_pretrained", fraction, "none")]["dice_mean"])
+            automatic = [
+                unet[(dataset, model, fraction)]
+                for model in ("unet_scratch", "unet_random", "unet_pretrained")
+            ]
             adapted = float(rows[(dataset, "sam_adapted", fraction, "noisy_box")]["dice_mean"])
-            random = (
-                long_runs[dataset]
-                if fraction == 5
-                else _random_init(dataset, fraction)["dice_mean"]
-            )
-            out.append(
-                "%s & %d\\%% & %.3f & %.3f & %.3f & %.3f\\\\"
-                % (short if fraction == 5 else "", fraction, scratch, random, pretrained, adapted)
-            )
+            prompted = [frozen, adapted]
+            marked = [
+                f"\\textbf{{{value:.3f}}}" if value == max(group) else f"{value:.3f}"
+                for group in (automatic, prompted)
+                for value in group
+            ]
+            label = names[dataset] if fraction == FRACTIONS[0] else ""
+            out.append(f"{label} & {fraction}\\% & " + " & ".join(marked) + " \\\\")
     out.append("\\bottomrule\n\\end{tabular}\n\\end{table}\n")
     output.write_text("\n".join(out))
 
@@ -811,7 +820,7 @@ def main() -> None:
     workload(values, out / "workload")
     cross_site(out / "cross_site")
     main_table_tex(REPO_ROOT / "report/main_table.tex")
-    appendix_tables(REPO_ROOT / "report/appendix_tables.tex")
+    budget_table_tex(REPO_ROOT / "report/budget_table.tex")
 
 
 if __name__ == "__main__":
