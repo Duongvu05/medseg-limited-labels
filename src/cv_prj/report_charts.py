@@ -498,16 +498,6 @@ def workload(values: dict, output: Path, deploy: int = 1000) -> None:
                 edgecolor="black",
                 linewidth=0.4,
             )
-            for position, count in zip(x + (offset - 1) * (width + 0.02), counts):
-                axis.text(
-                    position,
-                    max(count, 0.6) * 1.15,
-                    str(count),
-                    ha="center",
-                    va="bottom",
-                    fontsize=FONT - 3.5,
-                    rotation=90,
-                )
         axis.set_yscale("log")
         axis.set_ylim(0.6, 8000)
         axis.set_yticks([1, 10, 100, 1000])
