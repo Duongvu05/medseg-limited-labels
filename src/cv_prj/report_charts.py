@@ -1,10 +1,10 @@
-"""Single-column charts for the report.
+"""Publication charts for the report.
 
-Every chart is drawn at the printed width of one IEEE column (3.5 in) with serif fonts,
+Most charts are drawn at the printed width of one IEEE column (3.5 in) with serif fonts,
 so the text matches the paper and nothing is rescaled. Each method keeps one colour and
 marker in every figure, so identity never depends on colour alone.
+The workload chart keeps three horizontal panels within one IEEE column.
 
-- prompt_comparison: frozen and adapted SAM with box, noisy box and point prompts.
 - prompt_noise: frozen SAM Dice against box jitter.
 - main_dice: full-label Dice for the automatic and prompt-guided methods.
 - efficiency: Dice against the labeled fraction, U-Net panel above SAM panel.
@@ -12,7 +12,6 @@ marker in every figure, so identity never depends on colour alone.
 - auto_pipeline: U-Net mask to box to frozen SAM against the plain U-Net.
 - partial_prompt: prompt only the most uncertain images, with a random control.
 - workload: masks, prompted images and automatic inferences per strategy.
-- cross_site: chest cross-site Dice.
 
 The UR run for chest and ISIC at 5 percent uses the long run (patience 100) that was
 stopped by hand. The numbers come from results/aggregate/ur/ur_5pct_convergence.csv.
@@ -102,13 +101,10 @@ def _read(path: Path) -> list[dict]:
 
 
 def unet_values(values: dict) -> dict[tuple[str, str, int], float]:
-    """Dice for US, UP and UR at every label fraction."""
+    """Dice for the matched UP and UR models at every label fraction."""
     out = {}
     for dataset, _ in DATASETS:
         for fraction in FRACTIONS:
-            out[(dataset, "unet_scratch", fraction)] = values[
-                (dataset, "unet_scratch", fraction, "none")
-            ]
             out[(dataset, "unet_pretrained", fraction)] = values[
                 (dataset, "unet_pretrained", fraction, "none")
             ]
@@ -124,12 +120,6 @@ def unet_values(values: dict) -> dict[tuple[str, str, int], float]:
 def main_dice(values: dict, unet: dict, output: Path) -> None:
     plt = _style()
     series = [
-        (
-            "U-Net scratch",
-            METHODS["unet_scratch"][1],
-            False,
-            lambda d: unet[(d, "unet_scratch", 100)],
-        ),
         (
             "U-Net ResNet-34 random",
             METHODS["unet_random"][1],
@@ -160,7 +150,7 @@ def main_dice(values: dict, unet: dict, output: Path) -> None:
     width = 0.155
     for index, (label, color, prompted, getter) in enumerate(series):
         heights = [getter(dataset) for dataset, _ in DATASETS]
-        positions = x + (index - 2) * (width + 0.01)
+        positions = x + (index - (len(series) - 1) / 2) * (width + 0.01)
         axis.bar(
             positions,
             heights,
@@ -305,24 +295,10 @@ def pretraining_gap(unet: dict, output: Path) -> None:
             color=color,
             zorder=3,
         )
-        axis.plot(
-            xs,
-            [
-                unet[(dataset, "unet_random", f)] - unet[(dataset, "unet_scratch", f)]
-                for f in FRACTIONS
-            ],
-            marker=marker,
-            markersize=3,
-            linewidth=0.8,
-            color=color,
-            linestyle=":",
-            markerfacecolor="white",
-            zorder=3,
-        )
     axis.axhline(0, color="#444444", linewidth=0.6, zorder=1)
     axis.set_xticks(xs, [str(f) for f in FRACTIONS])
     axis.set_xlabel("Labeled training images (%)")
-    axis.set_ylabel("Dice difference")
+    axis.set_ylabel("Dice gain (UP \u2212 UR)")
     _grid(axis)
     from matplotlib.lines import Line2D
 
@@ -338,19 +314,8 @@ def pretraining_gap(unet: dict, output: Path) -> None:
         )
         for d, short in (("kvasir", "Kvasir"), ("isic", "ISIC"), ("chest", "Chest"))
     ]
-    style_keys = [
-        Line2D([0], [0], color="#444444", linewidth=1.0, label="UP \u2212 UR (ImageNet)"),
-        Line2D(
-            [0],
-            [0],
-            color="#444444",
-            linewidth=0.8,
-            linestyle=":",
-            label="UR \u2212 US (architecture, recipe)",
-        ),
-    ]
     small = FONT - 1.5
-    first = axis.legend(
+    axis.legend(
         handles=dataset_keys,
         loc="lower left",
         bbox_to_anchor=(0.0, 1.0),
@@ -359,18 +324,6 @@ def pretraining_gap(unet: dict, output: Path) -> None:
         fontsize=small,
         handlelength=1.6,
         columnspacing=0.8,
-        borderaxespad=0.2,
-    )
-    axis.add_artist(first)
-    axis.legend(
-        handles=style_keys,
-        loc="lower right",
-        bbox_to_anchor=(1.0, 1.0),
-        ncol=1,
-        frameon=False,
-        fontsize=small,
-        handlelength=1.8,
-        labelspacing=0.15,
         borderaxespad=0.2,
     )
     figure.tight_layout(pad=0.1)
@@ -384,7 +337,9 @@ def auto_pipeline(output: Path) -> None:
     figure, axes = plt.subplots(1, 3, figsize=(WIDTH, 2.0))
     xs = list(range(len(FRACTIONS)))
     for axis, (dataset, name) in zip(axes, DATASETS):
-        selected = [r for r in rows if r["dataset"] == dataset]
+        selected = sorted(
+            (r for r in rows if r["dataset"] == dataset), key=lambda r: int(r["label_fraction"])
+        )
         series = [
             (
                 "U-Net alone",
@@ -393,9 +348,15 @@ def auto_pipeline(output: Path) -> None:
                 "-",
                 "D",
             ),
-            ("U-Net box into SAM", [float(r["unet_to_sam_box"]) for r in selected], RED, "-", "o"),
             (
-                "Reference box into SAM",
+                "U-Net box into frozen SAM",
+                [float(r["unet_to_sam_box"]) for r in selected],
+                RED,
+                "-",
+                "o",
+            ),
+            (
+                "Reference box into frozen SAM",
                 [float(r["gt_box_sam"]) for r in selected],
                 METHODS["sam_frozen"][1],
                 "--",
@@ -428,11 +389,11 @@ def auto_pipeline(output: Path) -> None:
         ncol=3,
         frameon=False,
         bbox_to_anchor=(0.5, 1.0),
-        handlelength=1.6,
-        columnspacing=0.8,
-        fontsize=FONT - 1.5,
+        handlelength=1.4,
+        columnspacing=0.6,
+        fontsize=FONT - 2,
     )
-    figure.tight_layout(pad=0.1, w_pad=0.4, rect=(0, 0.04, 1, 0.88))
+    figure.tight_layout(pad=0.1, w_pad=0.4, rect=(0, 0.04, 1, 0.9))
     _save(figure, output)
     plt.close(figure)
 
@@ -505,12 +466,13 @@ def workload(values: dict, output: Path, deploy: int = 1000) -> None:
         "prompts": "Prompted images",
         "auto": "Automatic inferences",
     }
+    dice_handle = None
     for axis, (dataset, name) in zip(axes, DATASETS):
         strategies = [
-            ("SAM,\nprompt\nall", 0, deploy, 0, values[(dataset, "sam_frozen", 0, "noisy_box")]),
+            ("SAM\nall", 0, deploy, 0, values[(dataset, "sam_frozen", 0, "noisy_box")]),
             ("U-Net\n10%", n_train[f"{dataset}_10"], 0, deploy, partial[(dataset, 10, 0.0)]),
             (
-                "U-Net\n10%\n+25%\nprompts",
+                "U-Net\n10%\n+25%",
                 n_train[f"{dataset}_10"],
                 deploy // 4,
                 deploy - deploy // 4,
@@ -539,26 +501,51 @@ def workload(values: dict, output: Path, deploy: int = 1000) -> None:
         if dataset == DATASETS[0][0]:
             axis.set_ylabel("Images")
         axis.minorticks_off()
-        axis.set_title(name, pad=2, fontsize=FONT)
+        axis.set_title(name, pad=2, fontsize=FONT - 1)
         axis.set_xticks(
             x,
             [s[0] for s in strategies],
-            fontsize=FONT - 3.5,
+            fontsize=FONT - 3,
         )
         _grid(axis)
+        # Dice of each strategy on a second axis, opposite the image counts.
+        twin = axis.twinx()
+        (dice_handle,) = twin.plot(
+            x,
+            [s[4] for s in strategies],
+            color="black",
+            marker="D",
+            markersize=2.8,
+            linewidth=0.9,
+            label="Dice",
+            zorder=4,
+        )
+        twin.set_ylim(0.70, 1.0)
+        if dataset == DATASETS[-1][0]:
+            twin.set_yticks([0.7, 0.8, 0.9, 1.0])
+            twin.spines["right"].set_visible(True)
+            twin.tick_params(axis="y", labelsize=FONT - 1.5)
+            twin.set_ylabel("Dice")
+        else:
+            # The Dice scale is shared, so only the last panel shows the right axis.
+            twin.set_yticks([])
+            twin.spines["right"].set_visible(False)
     handles, labs = axes[0].get_legend_handles_labels()
+    if dice_handle is not None:
+        handles.append(dice_handle)
+        labs.append("Dice")
     figure.legend(
         handles,
         labs,
         loc="upper center",
-        ncol=3,
+        ncol=4,
         frameon=False,
         bbox_to_anchor=(0.5, 1.0),
         handlelength=1.0,
-        columnspacing=0.8,
+        columnspacing=0.6,
         fontsize=FONT - 1.5,
     )
-    figure.tight_layout(pad=0.2, h_pad=0.6, rect=(0, 0, 1, 0.92))
+    figure.tight_layout(pad=0.2, w_pad=0.5, rect=(0, 0, 1, 0.92))
     _save(figure, output)
     plt.close(figure)
 
@@ -680,7 +667,12 @@ def _random_init(dataset: str, fraction: int) -> dict:
 
 def _random_init_full_label(dataset: str) -> dict[str, float]:
     """Dice, IoU and HD95 of the UR run at full labels, with empty predictions scored 1.0."""
-    path = RUNS / f"UR__{dataset}__f100__pnone__s17" / "metrics_per_image.csv"
+    return _run_metrics(f"UR__{dataset}__f100__pnone__s17")
+
+
+def _run_metrics(run_id: str) -> dict[str, float]:
+    """Mean test Dice, IoU and HD95 of one run, with empty predictions scored HD95 1.0."""
+    path = RUNS / run_id / "metrics_per_image.csv"
     rows = [r for r in _read(path) if r.get("split", "test") == "test"]
     hd95 = []
     for row in rows:
@@ -695,94 +687,125 @@ def _random_init_full_label(dataset: str) -> dict[str, float]:
     }
 
 
-def _rank_marks(numbers: list[float], higher_is_better: bool) -> list[str]:
-    """Format numbers with the best in bold and the second best underlined."""
-    order = sorted(range(len(numbers)), key=lambda i: numbers[i], reverse=higher_is_better)
-    texts = [f"{value:.3f}" for value in numbers]
-    texts[order[0]] = f"\\textbf{{{texts[order[0]]}}}"
-    if len(order) > 2:
-        texts[order[1]] = f"\\underline{{{texts[order[1]]}}}"
-    return texts
+BEST_AUTOMATIC = "1F5FC9"
+BEST_PROMPTED = "C1272D"
+
+
+def _colour(value: float, colour: str) -> str:
+    return f"\\textcolor[HTML]{{{colour}}}{{{value:.3f}}}"
+
+
+def _colour_best(values: list[float], colour: str, lower_is_better: bool = False) -> list[str]:
+    """Format values to three decimals and colour every value tied for the best."""
+    rounded = [round(value, 3) for value in values]
+    best = min(rounded) if lower_is_better else max(rounded)
+    return [_colour(value, colour) if value == best else f"{value:.3f}" for value in rounded]
+
+
+def _reading_caption(caption: str) -> str:
+    """Return a table caption in plain text.
+
+    A caption names the task and datasets, then the compared methods, then how to read the
+    metrics. It does not state findings.
+    """
+    if ". " not in caption:
+        raise ValueError("A caption needs a title followed by reading instructions")
+    return caption
 
 
 def main_table_tex(output: Path) -> None:
-    """Write the full-label table. Methods are ranked inside each track, never across tracks."""
-    names = [
-        ("kvasir", "Kvasir-SEG"),
-        ("isic", "ISIC 2018"),
-        ("chest", "Chest X-ray (Montgomery + Shenzhen)"),
+    """Write full-label Dice, IoU and HD95 in two blocks that follow the test-time input."""
+    datasets = [("kvasir", "Kvasir-SEG"), ("isic", "ISIC 2018"), ("chest", "Chest X-ray")]
+    blocks = [
+        (
+            "Automatic segmentation",
+            [
+                ("U-Net ResNet-34 random", lambda d: _run_metrics(f"UR__{d}__f100__pnone__s17")),
+                ("U-Net ResNet-34 ImageNet", lambda d: _run_metrics(f"UP__{d}__f100__pnone__s17")),
+            ],
+        ),
+        (
+            "Prompt-guided segmentation",
+            [
+                ("SAM frozen, point pair", lambda d: _run_metrics(f"S0__{d}__f0__ppoint__s17")),
+                ("SAM frozen, tight box", lambda d: _run_metrics(f"S0__{d}__f0__pbox__s17")),
+                (
+                    "SAM frozen, noisy box",
+                    lambda d: _run_metrics(f"S0__{d}__f0__pnoisy_box__s17"),
+                ),
+                (
+                    "SAM adapted, noisy box",
+                    lambda d: _run_metrics(f"S1__{d}__f100__pnoisy_box__s17"),
+                ),
+            ],
+        ),
     ]
     caption = (
-        "Full-label comparison. The U-Net models see only the image. Both SAM models receive a "
-        "noisy box derived from the reference mask, so the SAM rows are target-derived "
-        "prompt-guided results. The best and second-best results are in \\textbf{bold} and "
-        "\\underline{underlined} within each track and are never compared across tracks. "
-        "Empty predictions receive a normalized HD95 of 1.0."
+        "Full-label segmentation on Kvasir-SEG, ISIC 2018 and chest X-ray. Automatic U-Nets and "
+        "prompt-guided SAM, reported in separate blocks that are not ranked against each other. "
+        "Higher is better for Dice and IoU, lower is better for HD95. HD95 is divided by the "
+        "image diagonal, and an empty prediction receives 1.0. Prompts in the second block are "
+        "simulated from the reference mask. In each column, the best automatic result is in "
+        "blue and the best prompt-guided result is in red. All results use one seed."
     )
+    keys = ("dice", "iou", "hd95_norm")
+    lower_is_better = {"hd95_norm"}
+    colours = [BEST_AUTOMATIC, BEST_PROMPTED]
+    header = " & ".join("\\multicolumn{3}{c}{%s}" % name for _, name in datasets)
+    rules = "".join("\\cmidrule(lr){%d-%d}" % (2 + 3 * i, 4 + 3 * i) for i in range(3))
+    metrics = " & ".join(["Dice$\\uparrow$ & IoU$\\uparrow$ & HD95$\\downarrow$"] * 3)
     out = [
-        "\\begin{table}[t]\n\\centering\n\\caption{%s}\n\\label{tab:main}\n"
-        "\\setlength{\\tabcolsep}{6pt}\n\\begin{tabular}{lccc}\n\\toprule" % caption
+        "\\begin{table*}[t]\n\\centering\n\\caption{%s}\n\\label{tab:main}\n"
+        "\\setlength{\\tabcolsep}{5pt}\n\\begin{tabular}{lccccccccc}\n\\toprule"
+        % _reading_caption(caption),
+        f" & {header}\\\\",
+        rules,
+        f"Method & {metrics}\\\\",
+        "\\midrule",
     ]
-    for index, (dataset, name) in enumerate(names):
+    for index, (title, rows) in enumerate(blocks):
         if index:
             out.append("\\midrule")
-        out.append(
-            "\\multicolumn{4}{c}{\\textbf{%s}}\\\\\n\\midrule\n"
-            "Method & Dice$\\uparrow$ & IoU$\\uparrow$ & HD95$\\downarrow$\\\\\n\\midrule" % name
-        )
-        compact = {
-            r["method"]: r
-            for r in _read(RESULTS / "aggregate/inference/main_table_compact.csv")
-            if r["dataset"] == dataset
-        }
-        random = _random_init_full_label(dataset)
-        tracks = [
-            [
-                ("U-Net scratch", compact["U-Net scratch"]),
-                ("U-Net ResNet-34 random", random),
-                ("U-Net ResNet-34 ImageNet", compact["U-Net ImageNet"]),
-            ],
-            [
-                ("SAM frozen, noisy box", compact["SAM frozen"]),
-                ("SAM adapted, noisy box", compact["SAM adapted"]),
-            ],
+        out.append("\\multicolumn{10}{l}{\\textit{%s}}\\\\" % title)
+        # One list per row, in dataset-major then metric order.
+        table = [
+            [metric(dataset)[key] for dataset, _ in datasets for key in keys] for _, metric in rows
         ]
-        for track_index, track in enumerate(tracks):
-            if track_index:
-                out.append("\\cmidrule(lr){1-4}")
-            columns = [
-                _rank_marks([float(row[key]) for _, row in track], higher)
-                for key, higher in (
-                    ("dice", True),
-                    ("iou", True),
-                    ("hd95_norm", False),
-                )
-            ]
-            for position, (label, _) in enumerate(track):
-                dice, iou, hd95 = (column[position] for column in columns)
-                out.append(f"{label} & {dice} & {iou} & {hd95}\\\\")
-    out.append("\\bottomrule\n\\end{tabular}\n\\end{table}\n")
+        column_keys = [key for _ in datasets for key in keys]
+        # The best value is marked within its own block, never across the two blocks.
+        columns = [
+            _colour_best([row[column] for row in table], colours[index], key in lower_is_better)
+            for column, key in enumerate(column_keys)
+        ]
+        for position, (label, _) in enumerate(rows):
+            cells = [column[position] for column in columns]
+            out.append(f"{label} & {' & '.join(cells)}\\\\")
+    out.append("\\bottomrule\n\\end{tabular}\n\\end{table*}\n")
     output.write_text("\n".join(out))
 
 
 def budget_table_tex(output: Path) -> None:
-    """Write the Dice table for every label fraction. Methods are ranked inside each track."""
+    """Write mean Dice by label budget without ranking across the two tracks."""
     rows = _run_rows()
     unet = unet_values(load(RESULTS / "aggregate/main_table.csv"))
     names = {"kvasir": "Kvasir", "isic": "ISIC", "chest": "Chest"}
     caption = (
-        "Mean test Dice at every label fraction. The first three columns are image-only U-Nets "
-        "and the last two are prompt-guided SAM with a noisy box derived from the reference mask. "
-        "Frozen SAM uses no training masks, so its value repeats on every row of a dataset. "
-        "The best result inside each track is in \\textbf{bold}. The UR value at 5\\% labels on "
-        "chest and ISIC is a longer run with a patience of 100 that was stopped by hand."
+        "Segmentation across label budgets on Kvasir-SEG, ISIC 2018 and chest X-ray. ResNet-34 "
+        "U-Net with random vs. ImageNet initialization, alongside frozen and adapted SAM with a "
+        "noisy box from the reference mask. Values are mean test Dice, and higher is better. "
+        "In each row, the better image-only result is in blue and the better prompt-guided "
+        "result is in red. Random at 5\\% on ISIC and chest uses the longer run described in "
+        "the text."
     )
     out = [
         "\\begin{table}[t]\n\\centering\n\\caption{%s}\n\\label{tab:budget}\n"
-        "\\setlength{\\tabcolsep}{3.5pt}\n\\begin{tabular}{llccccc}\n\\toprule\n"
-        " & & \\multicolumn{3}{c}{Image only} & \\multicolumn{2}{c}{Prompt-guided}\\\\\n"
-        "\\cmidrule(lr){3-5}\\cmidrule(lr){6-7}\n"
-        "Dataset & Labels & US & UR & UP & SAM frozen & SAM adapted\\\\\n\\midrule" % caption
+        "\\small\n\\setlength{\\tabcolsep}{3.5pt}\n\\begin{tabular}{llcccc}\n\\toprule\n"
+        "\\multicolumn{6}{c}{Mean test Dice$\\uparrow$}\\\\\n\\midrule\n"
+        " & & \\multicolumn{2}{c}{Image only} & \\multicolumn{2}{c}{Prompt-guided}\\\\\n"
+        "\\cmidrule(lr){3-4}\\cmidrule(lr){5-6}\n"
+        "Dataset & Labels & \\shortstack{U-Net\\\\Random} & \\shortstack{U-Net\\\\ImageNet} "
+        "& \\shortstack{SAM\\\\frozen} & \\shortstack{SAM\\\\adapted}\\\\\n\\midrule"
+        % _reading_caption(caption)
     ]
     for index, dataset in enumerate(names):
         if index:
@@ -790,18 +813,15 @@ def budget_table_tex(output: Path) -> None:
         frozen = float(rows[(dataset, "sam_frozen", 0, "noisy_box")]["dice_mean"])
         for fraction in FRACTIONS:
             automatic = [
-                unet[(dataset, model, fraction)]
-                for model in ("unet_scratch", "unet_random", "unet_pretrained")
+                unet[(dataset, model, fraction)] for model in ("unet_random", "unet_pretrained")
             ]
             adapted = float(rows[(dataset, "sam_adapted", fraction, "noisy_box")]["dice_mean"])
-            prompted = [frozen, adapted]
-            marked = [
-                f"\\textbf{{{value:.3f}}}" if value == max(group) else f"{value:.3f}"
-                for group in (automatic, prompted)
-                for value in group
-            ]
+            # Each track is compared only within itself, never across the two tracks.
+            cells = _colour_best(automatic, BEST_AUTOMATIC) + _colour_best(
+                [frozen, adapted], BEST_PROMPTED
+            )
             label = names[dataset] if fraction == FRACTIONS[0] else ""
-            out.append(f"{label} & {fraction}\\% & " + " & ".join(marked) + " \\\\")
+            out.append(f"{label} & {fraction}\\% & " + " & ".join(cells) + " \\\\")
     out.append("\\bottomrule\n\\end{tabular}\n\\end{table}\n")
     output.write_text("\n".join(out))
 
@@ -810,7 +830,6 @@ def main() -> None:
     values = load(RESULTS / "aggregate/main_table.csv")
     unet = unet_values(values)
     out = REPO_ROOT / "report/figures"
-    prompt_comparison(values, out / "prompt_comparison")
     prompt_noise(values, out / "prompt_noise")
     main_dice(values, unet, out / "main_dice")
     efficiency(values, unet, out / "efficiency")
@@ -818,7 +837,6 @@ def main() -> None:
     auto_pipeline(out / "auto_pipeline")
     partial_prompt(out / "partial_prompt")
     workload(values, out / "workload")
-    cross_site(out / "cross_site")
     main_table_tex(REPO_ROOT / "report/main_table.tex")
     budget_table_tex(REPO_ROOT / "report/budget_table.tex")
 

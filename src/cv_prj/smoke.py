@@ -51,7 +51,7 @@ def _gpu_memory_probe(row: dict) -> dict:
             parameter.requires_grad = True
         for parameter in sam.mask_decoder.parameters():
             parameter.requires_grad = True
-        low = sam_adapter_forward(sam, embedding, prompt, image.shape[:2])
+        low, _ = sam_adapter_forward(sam, embedding, prompt, image.shape[:2])
         target = torch.zeros_like(low)
         loss = torch.nn.functional.binary_cross_entropy_with_logits(low, target)
         loss.backward()

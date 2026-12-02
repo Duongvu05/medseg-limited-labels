@@ -10,6 +10,8 @@ import sys
 import time
 from pathlib import Path
 
+from loguru import logger
+
 from .common import REPO_ROOT, RUN_ROOT, atomic_json
 from .registry import load_registry
 
@@ -246,7 +248,7 @@ def main() -> None:
     parser.add_argument("--only", default="", help="Comma separated experiment IDs to run")
     args = parser.parse_args()
     only = [item for item in args.only.split(",") if item]
-    print(json.dumps(run_queue(args.registry, args.workers, only), indent=2))
+    logger.info(json.dumps(run_queue(args.registry, args.workers, only), indent=2))
 
 
 if __name__ == "__main__":

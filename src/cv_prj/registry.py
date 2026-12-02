@@ -7,6 +7,7 @@ import re
 from pathlib import Path
 
 import yaml
+from loguru import logger
 
 from .common import REPO_ROOT
 
@@ -122,7 +123,7 @@ def main() -> None:
     parser.add_argument("--out", default=str(REPO_ROOT / "configs/registry.yaml"))
     args = parser.parse_args()
     runs = generate(args.docs, args.out)
-    print(f"generated {len(runs)} runs at {args.out}")
+    logger.info(f"generated {len(runs)} runs at {args.out}")
 
 
 if __name__ == "__main__":

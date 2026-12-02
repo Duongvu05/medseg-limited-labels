@@ -267,10 +267,19 @@ def _cache_one(row: dict, size: int = 512) -> None:
     row["cache_path"] = str(cache_path)
 
 
-def prepare_all() -> dict:
+DATASETS = ("kvasir", "isic", "chest")
+
+
+def prepare_all(datasets: tuple[str, ...] = DATASETS) -> dict:
+    """Build caches, the frozen split and the nested label subsets.
+
+    Splits are computed per dataset, so preparing a subset of datasets gives the same
+    split for those datasets as preparing all of them.
+    """
+    extractors = {"kvasir": extract_kvasir, "isic": extract_isic, "chest": extract_cxr}
     all_rows = []
-    for extractor in (extract_kvasir, extract_isic, extract_cxr):
-        all_rows.extend(extractor())
+    for name in datasets:
+        all_rows.extend(extractors[name]())
     assign_splits(all_rows)
     duplicate_sha1 = {}
     duplicate_phash = {}
@@ -323,7 +332,7 @@ def prepare_all() -> dict:
         ["hash_type", "dataset", "hash", "image_ids"],
     )
     label_fields = fieldnames + ["label_fraction", "seed"]
-    for dataset in ("kvasir", "isic", "chest"):
+    for dataset in datasets:
         train = [row for row in all_rows if row["dataset"] == dataset and row["split"] == "train"]
         for seed in (17, 29, 43):
             ordered = sorted(train, key=lambda row: sha1_file_text(f"{row['image_id']}::{seed}"))
@@ -356,7 +365,7 @@ def prepare_all() -> dict:
                 for site in sorted({row["site"] for row in all_rows if row["dataset"] == name})
             },
         }
-        for name in ("kvasir", "isic", "chest")
+        for name in datasets
     }
     return {"rows": len(all_rows), "datasets": counts, "duplicate_rows": len(duplicate_rows)}
 

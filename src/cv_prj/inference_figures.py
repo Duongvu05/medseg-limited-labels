@@ -22,6 +22,7 @@ import json
 from pathlib import Path
 
 import numpy as np
+from loguru import logger
 from PIL import Image
 
 from .common import DATASETS, RUN_ROOT, safe_name
@@ -82,7 +83,7 @@ def select(dataset: str) -> dict:
 def _resize(array: np.ndarray, scale: float, nearest: bool) -> np.ndarray:
     height, width = array.shape[:2]
     size = (max(1, round(width * scale)), max(1, round(height * scale)))
-    mode = Image.NEAREST if nearest else Image.BILINEAR
+    mode = Image.Resampling.NEAREST if nearest else Image.Resampling.BILINEAR
     if array.dtype == bool:
         return np.asarray(Image.fromarray(array.astype(np.uint8) * 255).resize(size, mode)) > 127
     return np.asarray(Image.fromarray(array).resize(size, mode))
@@ -242,7 +243,7 @@ def main() -> None:
     (out / "inference_selection.json").write_text(json.dumps(selections, indent=2))
     draw("representative", selections, out / "inference_representative", single_column=True)
     draw("hard", selections, out / "inference_hard", single_column=True)
-    print(json.dumps(selections, indent=2))
+    logger.info(json.dumps(selections, indent=2))
 
 
 if __name__ == "__main__":

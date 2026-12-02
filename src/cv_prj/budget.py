@@ -24,6 +24,7 @@ import os
 from pathlib import Path
 
 import numpy as np
+from loguru import logger
 
 from .common import DATASETS as DATASET_NAMES
 from .common import FRACTIONS, REPO_ROOT
@@ -272,8 +273,8 @@ def main() -> None:
     pipeline = pipeline_table()
     cost_model()
     flips = [r for r in audit if r["selected"] == "epoch0"]
-    print(f"epoch0 audit rows {len(audit)}, cells where epoch 0 wins {len(flips)}")
-    print(f"pipeline rows {len(pipeline)}, outputs in {OUT}")
+    logger.info(f"epoch0 audit rows {len(audit)}, cells where epoch 0 wins {len(flips)}")
+    logger.info(f"pipeline rows {len(pipeline)}, outputs in {OUT}")
 
 
 if __name__ == "__main__":

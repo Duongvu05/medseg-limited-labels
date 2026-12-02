@@ -18,7 +18,15 @@ from torchvision.transforms import InterpolationMode
 from .common import RUN_ROOT, atomic_json, safe_name, seed_everything, write_csv
 from .data import load_cache, load_manifest, restore_prediction
 from .metrics import metric_dict
-from .models import build_unet, load_sam, predict_frozen_sam, prompt_from_mask, sam_adapter_forward
+from .models import (
+    build_unet,
+    load_sam,
+    predict_frozen_sam,
+    prompt_from_mask,
+    sam_adapter_forward,
+    sam_full_res_logits,
+    sam_low_res_target,
+)
 
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
@@ -44,10 +52,15 @@ class CacheDataset(Dataset):
             angle = float(torch.rand((), generator=generator) * 20.0 - 10.0)
             scale = float(torch.rand((), generator=generator) * 0.2 + 0.9)
             image = TF.affine(
-                image, angle, [0, 0], scale, 0, interpolation=InterpolationMode.BILINEAR
+                image, angle, [0, 0], scale, [0.0, 0.0], interpolation=InterpolationMode.BILINEAR
             )
             mask_tensor = TF.affine(
-                mask_tensor, angle, [0, 0], scale, 0, interpolation=InterpolationMode.NEAREST
+                mask_tensor,
+                angle,
+                [0, 0],
+                scale,
+                [0.0, 0.0],
+                interpolation=InterpolationMode.NEAREST,
             )
             if self.rows[index]["dataset"] != "chest":
                 brightness = float(torch.rand((), generator=generator) * 0.2 + 0.9)
@@ -65,6 +78,31 @@ def _loss(logits: torch.Tensor, target: torch.Tensor) -> torch.Tensor:
         probabilities.flatten(1).sum(1) + target.flatten(1).sum(1) + 1.0
     )
     return bce + (1.0 - dice.mean())
+
+
+def _sam_multimask() -> bool:
+    """Whether SAM returns three candidate masks and keeps the one with the highest predicted
+    IoU. Set MEDSEG_SAM_MULTIMASK=0 for the single-mask output."""
+    return os.environ.get("MEDSEG_SAM_MULTIMASK", "1") != "0"
+
+
+def _sam_adapter_loss(
+    low: torch.Tensor, iou_pred: torch.Tensor, target_low: torch.Tensor
+) -> torch.Tensor:
+    """Mask loss of the best candidate plus the IoU-head regression loss.
+
+    As in SAM training, only the candidate with the lowest mask loss is trained on, and the
+    IoU head learns the true IoU of every candidate so it can select masks at test time.
+    """
+    candidates = torch.stack([_loss(low[:, k : k + 1], target_low) for k in range(low.shape[1])])
+    with torch.no_grad():
+        predicted = (low > 0).float()
+        intersection = (predicted * target_low).flatten(2).sum(2)
+        union = ((predicted + target_low) > 0).float().flatten(2).sum(2)
+        true_iou = torch.where(
+            union > 0, intersection / union.clamp(min=1.0), torch.ones_like(union)
+        )
+    return candidates.min() + F.mse_loss(iou_pred, true_iou)
 
 
 def _run_dir(cfg: dict) -> Path:
@@ -277,7 +315,7 @@ def run_frozen_sam(cfg: dict, noise: float | None = None) -> dict:
         if cfg["prompt"].startswith("jitter_"):
             jitter = float(cfg["prompt"].split("_")[1]) / 100
         prompt = prompt_from_mask(target, prompt_kind, int(cfg["seed"]) + index, jitter)
-        prediction = predict_frozen_sam(predictor, image, prompt)
+        prediction = predict_frozen_sam(predictor, image, prompt, _sam_multimask())
         metrics.append(
             {
                 "dataset": row["dataset"],
@@ -316,6 +354,7 @@ def train_sam_adapter(cfg: dict) -> dict:
         parameter for parameter in sam.prompt_encoder.parameters() if parameter.requires_grad
     ] + [parameter for parameter in sam.mask_decoder.parameters() if parameter.requires_grad]
     optimizer = torch.optim.AdamW(parameters, lr=1e-4, weight_decay=1e-4)
+    multimask = _sam_multimask()
     epochs = int(os.environ.get("MEDSEG_SAM_EPOCHS", "50"))
     patience = int(os.environ.get("MEDSEG_SAM_PATIENCE", "10"))
     output = _run_dir(cfg)
@@ -334,11 +373,10 @@ def train_sam_adapter(cfg: dict) -> dict:
                 "embedding"
             ].to(DEVICE)
             prompt = prompt_from_mask(target, cfg["prompt"], int(cfg["seed"]) + index)
-            target_tensor = torch.from_numpy(target.astype(np.float32))[None, None].to(DEVICE)
             optimizer.zero_grad(set_to_none=True)
-            low = sam_adapter_forward(sam, embedding, prompt, target.shape)
-            target_low = F.interpolate(target_tensor, size=low.shape[-2:], mode="nearest")
-            loss = _loss(low, target_low)
+            low, iou_pred = sam_adapter_forward(sam, embedding, prompt, target.shape, multimask)
+            target_low = sam_low_res_target(sam, target, (int(low.shape[-2]), int(low.shape[-1])))
+            loss = _sam_adapter_loss(low, iou_pred, target_low)
             loss.backward()
             optimizer.step()
             losses.append(float(loss.detach().cpu()))
@@ -377,6 +415,7 @@ def _eval_sam_adapter(
     sam, rows: list[dict], cfg: dict, embeddings: dict[str, Path], split: str
 ) -> list[dict]:
     values = []
+    multimask = _sam_multimask()
     output = _run_dir(cfg)
     (output / "predictions").mkdir(parents=True, exist_ok=True)
     for index, row in enumerate(rows):
@@ -385,14 +424,11 @@ def _eval_sam_adapter(
             DEVICE
         )
         prompt = prompt_from_mask(target, cfg["prompt"], int(cfg["seed"]) + index)
-        low = sam_adapter_forward(sam, embedding, prompt, target.shape)
-        prediction = (
-            F.interpolate(low, size=target.shape, mode="bilinear", align_corners=False)[0, 0]
-            .sigmoid()
-            .cpu()
-            .numpy()
-            >= 0.5
-        ).astype(np.uint8)
+        low, iou_pred = sam_adapter_forward(sam, embedding, prompt, target.shape, multimask)
+        # Keep the candidate with the highest predicted IoU, as frozen SAM does.
+        best = int(torch.argmax(iou_pred[0]))
+        logits = sam_full_res_logits(sam, low[:, best : best + 1], target.shape)
+        prediction = (logits[0, 0] > 0).cpu().numpy().astype(np.uint8)
         values.append(
             {
                 "dataset": row["dataset"],

@@ -3,6 +3,7 @@ name = "cv_prj"
 version = "0.1.0"
 description = "Limited-label medical segmentation with U-Net and SAM on Kvasir, ISIC 2018 and chest X-ray."
 readme = "README.md"
+license = { text = "MIT" }
 requires-python = ">= 3.12"
 dependencies = [
     "numpy>=1.26",
@@ -16,6 +17,7 @@ dependencies = [
     "segmentation-models-pytorch>=0.3.3",
     "segment-anything>=1.0",
     "matplotlib>=3.8",
+    "loguru>=0.7.0",
 ]
 
 [build-system]

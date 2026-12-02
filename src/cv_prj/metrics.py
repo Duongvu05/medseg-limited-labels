@@ -13,7 +13,7 @@ def _surface(mask: np.ndarray) -> np.ndarray:
 def _surface_distance(first: np.ndarray, second: np.ndarray) -> np.ndarray:
     if not first.any() or not second.any():
         return np.array([], dtype=np.float64)
-    distance = ndimage.distance_transform_edt(~second)
+    distance = np.asarray(ndimage.distance_transform_edt(~second))
     return distance[first]
 
 

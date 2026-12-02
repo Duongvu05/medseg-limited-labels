@@ -150,9 +150,13 @@ def prompt_from_mask(mask: np.ndarray, kind: str, seed: int, jitter: float = 0.1
     }
 
 
-def predict_frozen_sam(predictor, image: np.ndarray, prompt: dict) -> np.ndarray:
+def predict_frozen_sam(
+    predictor, image: np.ndarray, prompt: dict, multimask: bool = True
+) -> np.ndarray:
+    """Frozen SAM mask. With ``multimask`` SAM returns three candidates and the one with the
+    highest predicted IoU is kept. Without it SAM returns its single-mask output."""
     predictor.set_image(image)
-    kwargs = {"multimask_output": True}
+    kwargs = {"multimask_output": multimask}
     if "box" in prompt:
         kwargs["box"] = prompt["box"]
     else:
@@ -162,9 +166,46 @@ def predict_frozen_sam(predictor, image: np.ndarray, prompt: dict) -> np.ndarray
     return masks[int(np.argmax(scores))].astype(np.uint8)
 
 
+def sam_input_size(sam, image_shape: tuple[int, int]) -> tuple[int, int]:
+    """Size of the resized image inside SAM's padded square input frame."""
+    from segment_anything.utils.transforms import ResizeLongestSide
+
+    return ResizeLongestSide.get_preprocess_shape(
+        image_shape[0], image_shape[1], sam.image_encoder.img_size
+    )
+
+
+def sam_low_res_target(sam, target: np.ndarray, low_shape: tuple[int, int]) -> torch.Tensor:
+    """Reference mask placed in SAM's padded frame, at the mask decoder resolution.
+
+    SAM resizes the longest side to 1024 and pads the bottom and right. The decoder logits
+    cover that padded square, so the training target must be built in the same frame.
+    """
+    device = next(sam.parameters()).device
+    height, width = sam_input_size(sam, target.shape)
+    size = sam.image_encoder.img_size
+    mask = torch.from_numpy(target.astype(np.float32))[None, None].to(device)
+    mask = F.interpolate(mask, size=(height, width), mode="nearest")
+    mask = F.pad(mask, (0, size - width, 0, size - height))
+    return (F.interpolate(mask, size=low_shape, mode="area") >= 0.5).float()
+
+
+def sam_full_res_logits(sam, low: torch.Tensor, image_shape: tuple[int, int]) -> torch.Tensor:
+    """Decoder logits mapped back to the original image, with the padding removed."""
+    return sam.postprocess_masks(low, sam_input_size(sam, image_shape), tuple(image_shape))
+
+
 def sam_adapter_forward(
-    sam, embedding: torch.Tensor, prompt: dict, image_shape: tuple[int, int]
-) -> torch.Tensor:
+    sam,
+    embedding: torch.Tensor,
+    prompt: dict,
+    image_shape: tuple[int, int],
+    multimask: bool = True,
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """Low-resolution mask logits and predicted IoU from the prompt encoder and mask decoder.
+
+    With ``multimask`` the decoder returns three candidate masks, as frozen SAM does.
+    """
     from segment_anything.utils.transforms import ResizeLongestSide
 
     device = embedding.device
@@ -178,11 +219,11 @@ def sam_adapter_forward(
         labels = torch.as_tensor(prompt["labels"], dtype=torch.int64, device=device)[None, :]
         points = transform.apply_coords_torch(points, image_shape)
         sparse, dense = sam.prompt_encoder(points=(points, labels), boxes=None, masks=None)
-    low, _ = sam.mask_decoder(
+    low, iou = sam.mask_decoder(
         image_embeddings=embedding,
         image_pe=sam.prompt_encoder.get_dense_pe(),
         sparse_prompt_embeddings=sparse,
         dense_prompt_embeddings=dense,
-        multimask_output=False,
+        multimask_output=multimask,
     )
-    return low
+    return low, iou

@@ -18,6 +18,7 @@ from __future__ import annotations
 import os
 import time
 from pathlib import Path
+from typing import cast
 
 import numpy as np
 import torch
@@ -90,7 +91,7 @@ def _mask_box(mask: np.ndarray, min_share: float = 0.10) -> np.ndarray | None:
     (the extent of the whole mask). Taking only the largest component gave a box around
     one lung and a Dice near 0.66 on chest X-ray.
     """
-    labels, count = ndimage.label(mask)
+    labels, count = cast("tuple[np.ndarray, int]", ndimage.label(mask))
     if count == 0:
         return None
     sizes = np.asarray(ndimage.sum(mask, labels, index=range(1, count + 1)))
@@ -157,6 +158,7 @@ def run_unet_to_sam(cfg: dict) -> dict:
         gt_mask = _sam_box(predictor, gt_box)
         noisy_mask = _sam_box(predictor, noisy_box)
         unet_metrics = metric_dict(unet_mask, target)
+        auto_metrics = metric_dict(auto_mask, target)
         metrics.append(
             {
                 "dataset": row["dataset"],
@@ -168,7 +170,10 @@ def run_unet_to_sam(cfg: dict) -> dict:
                 "unet_entropy": entropy,
                 "unet_pred_area": float(unet_mask.mean()),
                 "unet_pred_empty": float(not unet_mask.any()),
-                "autobox_dice": metric_dict(auto_mask, target)["dice"],
+                "autobox_dice": auto_metrics["dice"],
+                "autobox_iou": auto_metrics["iou"],
+                "autobox_hd95_norm": auto_metrics["hd95_norm"],
+                "autobox_pred_empty": float(not np.asarray(auto_mask).any()),
                 "autobox_box_iou": _box_iou(box, gt_box),
                 "gtbox_dice": metric_dict(gt_mask, target)["dice"],
                 "noisybox_dice": metric_dict(noisy_mask, target)["dice"],

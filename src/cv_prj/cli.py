@@ -5,13 +5,18 @@ from __future__ import annotations
 import argparse
 import json
 
+from loguru import logger
+
 from .common import REPO_ROOT, RUN_ROOT
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(prog="medseg")
     sub = parser.add_subparsers(dest="command", required=True)
-    sub.add_parser("prepare")
+    prepare = sub.add_parser("prepare")
+    prepare.add_argument(
+        "--datasets", default="kvasir,isic,chest", help="Comma separated datasets to prepare"
+    )
     sub.add_parser("smoke")
     registry = sub.add_parser("registry")
     registry.add_argument("--docs", default=str(REPO_ROOT / "docs/experiment_list.md"))
@@ -29,19 +34,20 @@ def main() -> None:
     if args.command == "prepare":
         from .data import prepare_all
 
-        print(json.dumps(prepare_all(), indent=2))
+        datasets = tuple(name for name in args.datasets.split(",") if name)
+        logger.info(json.dumps(prepare_all(datasets), indent=2))
     elif args.command == "smoke":
         from .smoke import run_smoke
 
-        print(json.dumps(run_smoke(), indent=2))
+        logger.info(json.dumps(run_smoke(), indent=2))
     elif args.command == "registry":
         from .registry import generate
 
-        print(f"generated {len(generate(args.docs, args.out))} runs")
+        logger.info(f"generated {len(generate(args.docs, args.out))} runs")
     elif args.command == "queue":
         from .queue import run_queue
 
-        print(
+        logger.info(
             json.dumps(
                 run_queue(
                     args.registry, args.workers, [item for item in args.only.split(",") if item]
@@ -54,11 +60,11 @@ def main() -> None:
         from .runner import run_one
 
         cfg = next(row for row in load_registry() if row["run_id"] == args.run_id)
-        print(json.dumps(run_one(cfg), indent=2, default=str))
+        logger.info(json.dumps(run_one(cfg), indent=2, default=str))
     elif args.command == "aggregate":
         from .aggregate import aggregate
 
-        print(json.dumps(aggregate("all", RUN_ROOT), indent=2))
+        logger.info(json.dumps(aggregate("all", RUN_ROOT), indent=2))
     elif args.command == "budget":
         from .budget import main as budget_main
 

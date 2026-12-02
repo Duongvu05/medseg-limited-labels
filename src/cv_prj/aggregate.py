@@ -73,13 +73,11 @@ def _write_main_tables(frame: pd.DataFrame, output: Path, include_pending: bool)
     ]
     table["status"] = "complete"
     table.to_csv(output / "main_table.csv", index=False)
-    single_seed = (
+    single_seed = pd.DataFrame(
         frame.groupby(["dataset", "model", "label_fraction", "prompt", "seed"], dropna=False)[
             metric_columns
-        ]
-        .mean()
-        .reset_index()
-    )
+        ].mean()
+    ).reset_index()
     single_seed["status"] = "complete"
     if include_pending:
         pending = _pending_row()
@@ -127,7 +125,9 @@ def _write_prompt_tables(frame: pd.DataFrame, output: Path, include_pending: boo
 
     noise = frame[frame["experiment_id"] == "PN"].copy()
     if not noise.empty:
-        noise["jitter_percent"] = noise["prompt"].str.extract(r"(\d+)", expand=False).astype(float)
+        noise["jitter_percent"] = (
+            pd.Series(noise["prompt"]).str.extract(r"(\d+)", expand=False).astype(float)
+        )
         noise.groupby(["dataset", "prompt", "jitter_percent", "seed"], dropna=False)[
             ["dice", "iou", "hd95_norm", "hd95_px"]
         ].agg(["mean", "std", "count"]).reset_index().to_csv(
